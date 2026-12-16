@@ -2,12 +2,14 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import type { FighterId, ShellPack, StageId } from '../../src/types/game.ts';
-import type { UserProfile } from '../../src/types/multiplayer.ts';
+import type { RecentTableMatch, UserProfile } from '../../src/types/multiplayer.ts';
 import { SESSION_SECRET, USERS_FILE } from '../config.ts';
+import { normalizeDisplayName, normalizePlayerAvatarId } from '../../src/shared/playerAvatars.ts';
 
 export interface StoredUser extends UserProfile {
   passwordHash: string; // salt:scryptHex
   createdAt: number;
+  recentTableMatches?: RecentTableMatch[];
 }
 
 export const VALID_AVATARS = new Set<FighterId>([
@@ -52,6 +54,9 @@ function loadUsersFromDisk(): StoredUser[] {
     return parsed.map((u) => ({
       ...u,
       preferredShell: normalizeShellPack(u.preferredShell, u.avatarId),
+      // comptes d'avant la mission avatars : fallback displayName=username, avatar=chibi
+      displayName: normalizeDisplayName(u.displayName, u.username),
+      playerAvatarId: normalizePlayerAvatarId(u.playerAvatarId),
     }));
   } catch {
     // Ne jamais prendre un fichier existant et illisible pour une base vide.
@@ -140,6 +145,8 @@ export function toPublicProfile(u: StoredUser): UserProfile {
     wins: u.wins,
     losses: u.losses,
     commandsRun: u.commandsRun,
+    displayName: normalizeDisplayName(u.displayName, u.username),
+    playerAvatarId: normalizePlayerAvatarId(u.playerAvatarId),
   };
 }
 

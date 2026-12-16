@@ -2,6 +2,7 @@
 // planches découpées (spritesManifest), mouvements clavier -> room:move (15 Hz),
 // portes -> room:door, autres joueurs interpolés depuis room:delta.
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { PlayerSheet } from './PlayerSheet.tsx';
 import {
   WorldSocket,
   worldWsUrl,
@@ -13,6 +14,7 @@ import {
 import { loadSpriteSheet, drawSpriteFrame } from '../../engine/spriteManifestLoader.ts';
 import { parseTmj, parseTsj, tileSrcRect, type ClientMap } from '../../shared/world/tmj.ts';
 import { worldAvatarFrame } from '../../shared/spritesManifest.ts';
+import { playerAvatarSheet } from '../../shared/playerAvatars.ts';
 import type { UserProfile } from '../../types/multiplayer.ts';
 import { TableBattleScreenV2 } from './TableBattleScreenV2.tsx';
 import { captureBattleEnd } from './tableBattleV2.ts';
@@ -38,8 +40,14 @@ interface LoadedMap {
 }
 
 /** Lot visuels 16/12 : emprises (tuiles, z) des planches de décors, chargées à la volée. */
-type EmpriseMap = Map<string, Record<string, { tuiles: [number, number]; z: string }>>;
-const empriseCache = new Map<string, Record<string, { tuiles: [number, number]; z: string }>>();
+type Emprise = { tuiles: [number, number]; z: string; fit?: 'contain' };
+const empriseCache = new Map<string, Record<string, Emprise>>();
+
+function decorSheet(object: ClientMap['objects'][number]): string {
+  if (object.type === 'arcade') return 'borne_arcade';
+  if (object.type === 'decor') return String(object.properties.sheet ?? '');
+  return '';
+}
 /** PNJ du salon (lot C) : planche monde du fighter associé (Tux/Linus/Clippy). */
 const NPC_SHEETS: Record<string, string> = {
   tux: 'tux_mage_world',
@@ -47,12 +55,12 @@ const NPC_SHEETS: Record<string, string> = {
   clippy: 'clippy_world',
 };
 
-async function loadEmprise(sheet: string): Promise<Record<string, { tuiles: [number, number]; z: string }>> {
+async function loadEmprise(sheet: string): Promise<Record<string, Emprise>> {
   const hit = empriseCache.get(sheet);
   if (hit) return hit;
   const res = await fetch(`/assets/sprites/${sheet}/${sheet}.emprise.json`);
   if (!res.ok) throw new Error(`emprise introuvable: ${sheet}`);
-  const raw = (await res.json()) as { items?: Record<string, { tuiles: [number, number]; z: string }> };
+  const raw = (await res.json()) as { items?: Record<string, Emprise> };
   const items = raw.items ?? {};
   empriseCache.set(sheet, items);
   return items;
@@ -63,12 +71,15 @@ const RUN = 150;
 const SEND_HZ = 15;
 const AVATAR_H = 56; // hauteur d'affichage d'un avatar (px)
 
-export function WorldView({ token, user, onLogout }: { token: string; user: UserProfile; onLogout: () => void }) {
+export function WorldView({ token, user, onLogout, onProfileUpdated }: { token: string; user: UserProfile; onLogout: () => void; onProfileUpdated: (profile: UserProfile) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [roomName, setRoomName] = useState('…');
   const [status, setStatus] = useState('connexion…');
   const [online, setOnline] = useState(1);
-  const [chat, setChat] = useState<Array<{ id: string; username: string; color: string; text: string }>>([]);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileOpenRef = useRef(false);
+  profileOpenRef.current = profileOpen;
+  const [chat, setChat] = useState<Array<{ id: string; username: string; displayName?: string; color: string; text: string }>>([]);
   const [notices, setNotices] = useState<string[]>([]);
   const [chatInput, setChatInput] = useState('');
   // Chat repliable : état ouvert/fermé + non-lus + salle courante (logique pure testée)
@@ -93,7 +104,8 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
   const sockRef = useRef<WorldSocket | null>(null);
   const mapsRef = useRef<Map<string, LoadedMap>>(new Map());
   const sheetsRef = useRef<Map<string, { manifest: import('../../shared/spritesManifest.ts').SpriteManifest; image: HTMLImageElement }>>(new Map());
-  const empriseRef = useRef<EmpriseMap>(empriseCache);
+  const pendingDecorRef = useRef(new Set<string>());
+  const requestedAvatarSheets = useRef(new Set<string>());
   const selfRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const keysRef = useRef<Set<string>>(new Set());
   const lastDirRef = useRef<'up' | 'down' | 'left' | 'right'>('down');
@@ -129,6 +141,19 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
       });
       const loaded = { map, tsj, img };
       cache.set(roomId, loaded);
+
+      const decorSheets = new Set(map.objects.map(decorSheet).filter(Boolean));
+      for (const name of decorSheets) {
+        if (sheetsRef.current.has(name) || pendingDecorRef.current.has(name)) continue;
+        pendingDecorRef.current.add(name);
+        void Promise.all([
+          loadSpriteSheet(name),
+          loadEmprise(name).catch(() => { empriseCache.set(name, {}); }),
+        ])
+          .then(([sheet]) => { sheetsRef.current.set(name, sheet); })
+          .catch(() => {})
+          .finally(() => { pendingDecorRef.current.delete(name); });
+      }
       return loaded;
     } catch (e) {
       console.error('loadMap', roomId, e);
@@ -157,13 +182,13 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
         const me = players.find((p) => p.id === user.id);
         if (me) selfRef.current = { x: me.x, y: me.y };
         // chatLog est toujours fourni (par salle) : on remplace, jamais d'ajout
-        setChat((chatLog ?? []).map((c) => ({ id: c.id, username: c.username, color: c.color, text: c.text })));
+        setChat((chatLog ?? []).map((c) => ({ id: c.id, username: c.username, displayName: c.displayName, color: c.color, text: c.text })));
         sitRetriedTableRef.current = null; // assise réussie (ou snapshot reçu) : le retry repart à zéro
         loadMap(roomId).then(() => setTick((t) => t + 1));
         setOnline(players.length);
       },
       onChat: (entry) => {
-        setChat((prev) => [...prev.slice(-29), { id: entry.id, username: entry.username, color: entry.color, text: entry.text }]);
+        setChat((prev) => [...prev.slice(-29), { id: entry.id, username: entry.username, displayName: entry.displayName, color: entry.color, text: entry.text }]);
         setChatPanel((s) => onIncomingChat(s)); // non-lu uniquement si panneau fermé
       },
       onNotice: (text) => {
@@ -189,7 +214,7 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
       onClose: () => setStatus('déconnecté — reconnexion…'),
       // D5/E5 : tables + combat v2
       onTableUpdate: () => { versionRef.current++; setTick((t) => t + 1); },
-      onBattleStart: (b) => { setResult(null); setMyRematch(false); setBattle(b); },
+      onBattleStart: (b) => { setProfileOpen(false); setResult(null); setMyRematch(false); setBattle(b); },
       onBattleState: (b) => setBattle(b),
       onBattleEvent: (e) => { setLastEvent(e); setEventSeq((n) => n + 1); },
       // D5 finitions : on capture noms des 2 joueurs + id de table AVANT de vider le combat
@@ -213,6 +238,7 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
     (window as unknown as { __kk2world?: typeof dbg }).__kk2world = dbg;
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (profileOpenRef.current) return;
       const ae = document.activeElement as HTMLElement | null;
       const typing = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
       // Échap pendant la saisie chat : on rend le focus (et donc les contrôles), sans rien envoyer
@@ -301,6 +327,7 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
 
       // --- mouvement local (prédiction) + envoi 15 Hz ---
       const keys = keysRef.current;
+      if (profileOpenRef.current) keys.clear();
       const meNow = sockRef.current?.players.get(user.id);
       const seatedNow = !!meNow?.seat; // assis : le serveur ignore les déplacements
       let dx = 0, dy = 0;
@@ -371,31 +398,28 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
         }
       }
 
-      // Lot visuels 16/12 : avatar chibi pour tous les joueurs du salon (combattant d'arène inchangé)
+      // Avatars de salon : une planche par joueur (catalogue playerAvatars), repli chibi
       const PLAYER_SHEET = 'avatar_chibi';
-      // pré-chargement des planches du salon (chibi + décors + borne)
-      for (const sn of [PLAYER_SHEET, 'mobilier_salon', 'objets_arcade', 'machines_salon', 'borne_arcade', ...Object.values(NPC_SHEETS)]) {
-        if (!sheetsRef.current.has(sn)) {
+      // Ne charge que les feuilles utilisées dans cette salle. Les décors ont leur propre chargement.
+      const avatarSheets = new Set([PLAYER_SHEET, ...Object.values(NPC_SHEETS)]);
+      for (const player of sockNow.players.values()) avatarSheets.add(playerAvatarSheet(player.playerAvatar));
+      for (const sn of avatarSheets) {
+        if (!sheetsRef.current.has(sn) && !requestedAvatarSheets.current.has(sn)) {
+          requestedAvatarSheets.current.add(sn);
           loadSpriteSheet(sn).then((sh) => { sheetsRef.current.set(sn, sh); setTick((t) => t + 1); }).catch(() => {});
         }
       }
 
       // décors : objets 'decor' (sheet+tag) et borne 'arcade' (planche borne_arcade, tag idle)
-      const emprises = empriseRef.current;
-      const decorList: { y: number; sheet: string; tag: string; x: number; o: (typeof map.objects)[number] }[] = [];
+      const decorList: { y: number; sheet: string; tag: string; x: number }[] = [];
       const solList: typeof decorList = [];
       for (const o of map.objects) {
-        if (o.type !== 'decor' && o.type !== 'arcade') continue;
-        const sheet = o.type === 'arcade' ? 'borne_arcade' : String(o.properties.sheet ?? '');
+        const sheet = decorSheet(o);
+        if (!sheet) continue;
         const tag = o.type === 'arcade' ? 'idle' : String(o.properties.tag ?? '');
-        if (!sheet || !tag) continue;
-        if (!emprises.has(sheet)) {
-          loadEmprise(sheet)
-            .then((e) => { emprises.set(sheet, e); setTick((t) => t + 1); })
-            .catch(() => { emprises.set(sheet, {}); });
-        }
-        const z = emprises.get(sheet)?.[tag]?.z ?? 'y-sort';
-        const item = { y: o.y, sheet, tag, x: o.x, o };
+        if (!tag) continue;
+        const z = empriseCache.get(sheet)?.[tag]?.z;
+        const item = { y: o.y, sheet, tag, x: o.x };
         (z === 'sol' ? solList : decorList).push(item);
       }
       const drawDecor = (d: (typeof decorList)[number]) => {
@@ -403,10 +427,18 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
         if (!sheet) return;
         const t = sheet.manifest.tags[d.tag];
         if (!t) return;
-        const tw = (emprises.get(d.sheet)?.[d.tag]?.tuiles?.[0] ?? 1) * 32;
-        const dw = tw;
-        const dh = sheet.manifest.frameH * (tw / sheet.manifest.frameW);
-        drawSpriteFrame(ctx, sheet, t.from, Math.round(d.x - dw / 2), Math.round(d.y - dh), Math.round(dw), Math.round(dh));
+        const emprise = empriseCache.get(d.sheet)?.[d.tag];
+        const tw = (emprise?.tuiles[0] ?? 1) * map.tileW;
+        if (emprise?.fit === 'contain') {
+          const frame = sheet.manifest.frames[t.from];
+          const scale = Math.min(tw / frame.w, emprise.tuiles[1] * map.tileH / frame.h);
+          const dw = Math.round(frame.w * scale);
+          const dh = Math.round(frame.h * scale);
+          drawSpriteFrame(ctx, sheet, t.from, Math.round(d.x - dw / 2), Math.round(d.y - dh), dw, dh);
+        } else {
+          const dh = Math.round(sheet.manifest.frameH * (tw / sheet.manifest.frameW));
+          drawSpriteFrame(ctx, sheet, t.from, Math.round(d.x - tw / 2), Math.round(d.y - dh), Math.round(tw), dh);
+        }
       };
       // objets au sol d'abord (tapis, pouf), puis y-sort mélangé joueurs + décors
       for (const d of solList.sort((a, b) => a.y - b.y)) drawDecor(d);
@@ -460,7 +492,7 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
           continue;
         }
         const p = a.p;
-        const sheet = sheetsRef.current.get(PLAYER_SHEET);
+        const sheet = sheetsRef.current.get(playerAvatarSheet(p.playerAvatar)) ?? sheetsRef.current.get(PLAYER_SHEET);
         const seatObj = seatOf(p);
         const seated = !!(p.seat && seatObj);
         const px = seated ? seatObj!.x : p.x;
@@ -468,7 +500,8 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
         if (sheet) {
           // H3 : assis = 1 pose fixe par orientation (sit_left/sit_right du chibi) ; debout = marche animée
           const facing = seated ? (String(seatObj!.properties.facing) === 'left' ? 'left' : 'right') : undefined;
-          const fi = worldAvatarFrame(sheet.manifest, { dir: p.dir, anim: p.anim, facing, now });
+          const anim = p.id === user.id && arcadeOpenRef.current ? 'type' : p.anim;
+          const fi = worldAvatarFrame(sheet.manifest, { dir: p.dir, anim, facing, now });
           const scale = AVATAR_H / sheet.manifest.frameH;
           if (seated) {
             // chaise séparée du sprite
@@ -491,7 +524,7 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
         ctx.font = '10px monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = p.id === user.id ? '#fde68a' : '#e2e8f0';
-        ctx.fillText(p.name, px, py - (sheet ? AVATAR_H + 6 : 34));
+        ctx.fillText(p.displayName ?? p.name, px, py - (sheet ? AVATAR_H + 6 : 34));
       }
 
 
@@ -526,8 +559,8 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
                   ? '… en attente'
                   : 'libre'
           : '…';
-        const s1 = tv?.seats[0]?.name ?? '—';
-        const s2 = tv?.seats[1]?.name ?? '—';
+        const s1 = tv?.seats[0]?.displayName ?? tv?.seats[0]?.name ?? '—';
+        const s2 = tv?.seats[1]?.displayName ?? tv?.seats[1]?.name ?? '—';
         ctx.fillStyle = 'rgba(2,6,23,0.85)';
         ctx.fillRect(Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height));
         ctx.strokeStyle = tv?.phase === 'FIGHT' || tv?.phase === 'COUNTDOWN' ? '#fbbf24' : '#334155';
@@ -564,13 +597,21 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
         <span className="font-['Press_Start_2P'] text-[10px] text-amber-400">
           KERNEL KOMBAT II — MONDE · {roomName} · {online} en ligne {status && `· ${status}`}
         </span>
-        <span className="hidden sm:inline text-[10px] font-sans text-slate-400" title="L'avatar chibi du salon est indépendant du combattant choisi pour l'arène">
-          salon : chibi · arène : {user.avatarId}
+        <span className="hidden sm:inline text-[10px] font-sans text-slate-400" title="L'avatar de salon est indépendant du combattant choisi pour l'arène">
+          salon : {user.displayName ?? user.username} · arène : {user.avatarId}
         </span>
-        <button onClick={onLogout} className="font-['Press_Start_2P'] text-[9px] px-3 py-2 bg-slate-800 border border-slate-600 text-slate-200 hover:bg-slate-700">
-          QUITTER
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={Boolean(battle)} aria-haspopup="dialog"
+            onClick={() => { keysRef.current.clear(); setProfileOpen(true); }}
+            className="rounded border border-amber-500/60 px-3 py-2 text-xs font-semibold text-amber-300 disabled:opacity-50">
+            Ma fiche
+          </button>
+          <button onClick={onLogout} className="font-['Press_Start_2P'] text-[9px] px-3 py-2 bg-slate-800 border border-slate-600 text-slate-200 hover:bg-slate-700">
+            QUITTER
+          </button>
+        </div>
       </div>
+      {profileOpen && !battle && <PlayerSheet token={token} user={user} onUpdated={onProfileUpdated} onClose={() => { keysRef.current.clear(); setProfileOpen(false); }} />}
       <div className="flex-1 flex items-stretch justify-center gap-3 p-4 min-h-0">
         <canvas ref={canvasRef} width={960} height={600} className="border border-slate-700 bg-black max-w-full max-h-full" style={{ imageRendering: 'pixelated' }} />
         <div className={`hidden md:flex flex-col w-72 border border-slate-700 bg-slate-950/80 ${chatPanel.open ? 'min-h-0' : 'shrink-0'}`}>
@@ -596,7 +637,7 @@ export function WorldView({ token, user, onLogout }: { token: string; user: User
                 ))}
                 {chat.map((c) => (
                   <div key={c.id}>
-                    <span className="font-bold" style={{ color: c.color }}>{c.username}</span>
+                    <span className="font-bold" style={{ color: c.color }}>{c.displayName ?? c.username}</span>
                     <span className="text-slate-200"> : {c.text}</span>
                   </div>
                 ))}
