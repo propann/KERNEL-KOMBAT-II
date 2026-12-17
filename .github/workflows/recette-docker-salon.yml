@@ -67,8 +67,12 @@ jobs:
             await page.getByLabel('Identifiant', { exact: true }).fill(name);
             await page.getByLabel('Mot de passe', { exact: true }).fill(password);
             await page.getByRole('button', { name: create ? 'Créer mon compte' : 'Se connecter', exact: true }).click();
+            await required(page.getByText(/Root Café.*en ligne/));
+            const menu = page.getByRole('button', { name: /^Menu/ });
+            await required(menu);
+            assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+            await menu.click();
             await required(page.getByRole('button', { name: 'Ma fiche', exact: true }));
-            await required(page.getByRole('button', { name: /CHAT — .*Root Café/i }));
           }
 
           try {
@@ -138,6 +142,15 @@ jobs:
               await enter(a, 'RecetteDockerA', true);
               await enter(b, 'RecetteDockerB', true);
               await required(a.locator('canvas').first());
+              const shortcuts = a.getByRole('navigation', { name: 'Raccourcis du monde' });
+              await shortcuts.getByRole('button', { name: 'Inventaire', exact: true }).click();
+              await required(a.getByRole('dialog', { name: 'Inventaire', exact: true }).getByText('Équipement'));
+              await a.keyboard.press('Escape');
+              await shortcuts.getByRole('button', { name: 'KernelDex', exact: true }).click();
+              const worldDex = a.getByRole('dialog', { name: 'KernelDex', exact: true });
+              await required(worldDex.getByRole('button', { name: 'Retour au menu', exact: true }));
+              await worldDex.getByRole('button', { name: 'Retour au menu', exact: true }).click();
+              assert.equal(await a.getByRole('button', { name: 'KernelDex', exact: true }).evaluate(button => document.activeElement === button), true);
               assert.equal(await a.evaluate(() => window.__kk2world.roomId), 'central_hall');
               await a.getByRole('button', { name: 'Ma fiche', exact: true }).click();
               const sheet = a.getByRole('dialog', { name: 'Ma fiche' });
@@ -165,17 +178,33 @@ jobs:
               await required(sheet.getByText('Personnage enregistré.', { exact: true }));
               await required(sheet.getByText('Commandes réussies', { exact: true }));
               await sheet.getByRole('button', { name: 'Fermer', exact: true }).click();
-              const chat = a.getByPlaceholder('Message… (Entrée)', { exact: true });
+              await b.getByRole('button', { name: /^Menu/ }).click();
+              const chat = a.getByRole('textbox', { name: 'Message dans le chat', exact: true });
               await chat.fill('Test de synchronisation salon');
               await chat.press('Enter');
+              await required(b.getByRole('button', { name: /Menu.*1 non lu/ }));
+              await b.getByRole('button', { name: /^Menu/ }).click();
               const message = b.getByText(/:\s*Test de synchronisation salon$/);
               await required(message);
               await required(message.locator('..').getByText(title, { exact: true }));
               console.log('Deux navigateurs : inscription simple, fiche privée, avatar et nom confirmés, nom vu dans le chat.');
-              await a.getByRole('button', { name: 'Expédition : Champ de Bugs', exact: true }).click();
+              await a.getByRole('button', { name: 'Expédition', exact: true }).click();
               await required(a.getByText(/AVENTURE — Route 01/));
               await a.getByRole('button', { name: 'QUITTER', exact: true }).click();
-              await required(a.getByRole('button', { name: /CHAT — .*Root Café/i }));
+              await required(a.getByText(/Root Café.*en ligne/));
+              assert.equal(await a.getByRole('button', { name: /^Menu/ }).getAttribute('aria-expanded'), 'false');
+              await a.setViewportSize({ width: 390, height: 820 });
+              const toggle = a.getByRole('button', { name: /^Menu/ });
+              const canvas = a.getByRole('main', { name: 'Monde du jeu' }).locator('canvas');
+              const initialBounds = await canvas.boundingBox();
+              await toggle.click();
+              assert.ok(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+              const menuBounds = await a.locator('#world-menu').boundingBox();
+              assert.ok(menuBounds && menuBounds.x < 20 && menuBounds.width < 380 && menuBounds.y + menuBounds.height > 700);
+              assert.deepEqual(await canvas.boundingBox(), initialBounds);
+              await a.keyboard.press('Escape');
+              assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+              console.log('Menu fermé au départ, overlay mobile, Échap et décor immobile validés.');
               console.log('Expédition ouverte au Champ de Bugs puis retour au Root Café.');
 
             }
