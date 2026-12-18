@@ -48,6 +48,7 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', asy
   process.env.SESSION_SECRET = 'test-local-food';
   const users = await import('../server/store/users.ts');
   const { getWorld } = await import('../server/world/world.ts');
+  const { registerAuthRoutes } = await import('../server/http/auth.ts');
   const { registerFoodRoutes } = await import('../server/http/food.ts');
   const { registerHuntRoutes } = await import('../server/http/hunt.ts');
   let clock = 1_000_000;
@@ -72,7 +73,7 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', asy
     expect(world.mapOf(room).food?.filter(f => f.kind === 'monstre')).toHaveLength(2);
   }
 
-  const app = express(); app.use(express.json()); registerFoodRoutes(app); registerHuntRoutes(app, () => clock, () => 0);
+  const app = express(); app.use(express.json()); registerAuthRoutes(app); registerFoodRoutes(app); registerHuntRoutes(app, () => clock, () => 0);
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/food`;
@@ -153,7 +154,7 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', asy
     Object.assign(p, { roomId: 'central_hall', x: place.x, y: place.y });
     expect((await call(a, buy)).status).toBe(200); // le même solde paie le ramen
     users.initUsers();
-    expect(await (await call(a)).json()).toEqual({ credits: 5, items: { ramen: 3 }, claimed: ['parc-pomme'] });
+    expect(await (await call(a)).json()).toEqual({ credits: 5, items: { ramen: 3 }, claimed: ['parc-pomme'], hp: 43 });
     expect(await (await call(b)).json()).toEqual(startFood());
     Object.assign(p, { roomId: 'park', x: enemy.x, y: enemy.y });
     clock += 60_001;
@@ -179,7 +180,15 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', asy
     expect((await hunt({ kind: 'start', point: first.id })).status).toBe(409); // quête incomplète
     Object.assign(p, { roomId: 'temple_windows', x: second.x, y: second.y });
     expect((await hunt({ kind: 'start', point: second.id })).status).toBe(409); // ordre imposé
+    // Le parcours des cinq grades teste la progression, avec une réserve de soins
+    // de recette : le nouveau système de vie ne doit pas fausser les soldes attendus.
+    const stocked = users.getUsers().find(u => u.id === 'a')!;
+    stocked.food = { ...stocked.food!, items: { ramen: 99 } };
+    expect(users.saveUsersToDisk()).toBe(true);
     async function win(point: string) {
+      while (((await (await call(a)).json()).hp ?? 52) < 52) {
+        expect((await call(a, {kind:'consommer',item:'ramen'})).status).toBe(200);
+      }
       let state = await (await hunt({ kind: 'start', point })).json();
       const battle = state.battle.battleId;
       for (let i=0; i<20; i++){
@@ -228,6 +237,27 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', asy
       expect(await (await grade()).json()).toMatchObject({ completed: i + 2 });
     }
     expect(await (await grade()).json()).toEqual({ completed: 5, kills: { 'fantome-bsod': 0, 'golem-rouille': 0 } });
+    // Vie et réglages persistés, même après relecture du fichier des comptes.
+    const current = users.getUsers().find(u => u.id === 'a')!;
+    current.food = { ...current.food!, hp: 12, items: { ramen: 1 } };
+    expect(users.saveUsersToDisk()).toBe(true);
+    clock += 60_001;
+    Object.assign(p, { roomId:'park', x:enemy.x, y:enemy.y });
+    const injured = await (await hunt(start)).json();
+    expect(injured.battle.p1.hp).toBe(12);
+    expect((await call(a, {kind:'consommer',item:'ramen'})).status).toBe(409);
+    await hunt({kind:'leave',battle:injured.battle.battleId});
+    const healed = await Promise.all([call(a,{kind:'consommer',item:'ramen'}),call(a,{kind:'consommer',item:'ramen'})]);
+    expect(healed.map(r=>r.status).sort()).toEqual([200,409]);
+    const { DEFAULT_SETTINGS } = await import('../src/data/fightersAndStages');
+    const preferences = { settings: {...DEFAULT_SETTINGS,musicVolume:0.23}, audioEnabled:false };
+    const put = await fetch(base.replace('/food','/account/settings'),{method:'PUT',headers:{Authorization:'Bearer '+a,'Content-Type':'application/json'},body:JSON.stringify(preferences)});
+    expect(put.status).toBe(200);
+    users.initUsers();
+    expect(await (await call(a)).json()).toMatchObject({hp:40,items:{}});
+    const me = await fetch(base.replace('/food','/auth/me'),{headers:{Authorization:'Bearer '+a}});
+    expect(await me.json()).toMatchObject({user:{accountSettings:preferences}});
+    expect(users.toPublicProfile(users.getUsers().find(u=>u.id==='a')!)).not.toHaveProperty('accountSettings');
   } finally {
     server.closeAllConnections();
     await new Promise<void>(resolve => server.close(() => resolve()));

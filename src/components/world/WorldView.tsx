@@ -23,8 +23,8 @@ import { FoodPanel } from './FoodPanel';
 import { RouteHuntScreen } from './RouteHuntScreen';
 import { masterFor } from '../../shared/world/grades';
 import { ROUTE_MONSTERS } from '../../shared/world/hunt';
-import { CAFE_VENDOR, FOOD, FOOD_ATLAS, foodPoint, foodTile, nearFood, resalePrice, type FoodAction, type FoodInventory, type FoodPoint } from '../../shared/world/food';
-import { WorldHudActions, WorldHudDialog, WorldRoomMap, WorldInventory, WorldDex, WorldSettings, WorldGrades, hudButton, type WorldPanel } from './WorldHud';
+import { CAFE_VENDOR, FOOD, FOOD_ATLAS, foodPoint, foodTile, nearFood, resalePrice, rpgHp, RPG_MAX_HP, type FoodAction, type FoodInventory, type FoodPoint } from '../../shared/world/food';
+import { WorldHudActions, WorldTopBar, WorldHudDialog, WorldRoomMap, WorldInventory, WorldDex, WorldSettings, WorldGrades, hudButton, type WorldPanel } from './WorldHud';
 import type { GameSettings } from '../../types/game';
 import { ChevronUp, Menu, MessageSquare } from 'lucide-react';
 import { getPersona } from '../../shared/world/personas/index.ts';
@@ -128,7 +128,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       setFood(result as FoodInventory);
       setFoodNotice(action.kind === 'ramasser' ? 'Objet ramassé et ajouté à ton inventaire.'
         : action.kind === 'vendre' ? `${FOOD[action.item].name} vendu : +${resalePrice(action.item)} crédits.`
-        : `${FOOD[action.item].name} ajouté à ton sac.`);
+        : action.kind === 'consommer' ? `${FOOD[action.item].name} consommé · ${rpgHp(result as FoodInventory)} / ${RPG_MAX_HP} PV.` : `${FOOD[action.item].name} ajouté à ton sac.`);
     } catch { setFoodNotice('Connexion interrompue. Vérifie ton inventaire avant de réessayer.'); }
     finally { foodPendingRef.current = false; setFoodPending(false); }
   }
@@ -837,7 +837,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       }}>
         {panel === 'map' && <WorldRoomMap map={mapsRef.current.get(sockRef.current?.roomId ?? '')?.map} position={selfRef.current} />}
         {panel === 'grades' && <WorldGrades token={token} />}
-        {panel === 'inventory' && <><FoodPanel inventory={food} /><div className="mt-4"><WorldInventory user={user} /></div></>}
+        {panel === 'inventory' && <><FoodPanel inventory={food} pending={foodPending} notice={foodNotice} consume={item => void sendFood({ kind: 'consommer', item })} /><div className="mt-4"><WorldInventory user={user} /></div></>}
         {panel === 'shop' && <FoodPanel inventory={food} pending={foodPending} notice={foodNotice} trade={(kind, item) => {
           if (shopPoint.current) void sendFood({ kind, item, point: shopPoint.current });
         }} />}
@@ -846,9 +846,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       </WorldHudDialog>}
       <main aria-label="Monde du jeu" className="relative grid h-[100dvh] w-full min-w-0 place-items-center overflow-hidden bg-[#0b0e17] p-1 sm:p-2">
         <canvas ref={canvasRef} width={960} height={600} className="h-auto w-[min(100%,160dvh)] max-w-full border border-slate-800 bg-black" style={{ imageRendering: 'pixelated' }} />
-        <p className="pointer-events-none absolute left-2 top-2 m-0 max-w-[calc(100%-1rem)] rounded border border-slate-600 bg-slate-950/90 px-2.5 py-1 text-[11px] text-amber-200 sm:left-4 sm:top-4">
-          {roomName} <span className="text-slate-300">· {online} en ligne{status && ' · ' + status}</span>
-        </p>
+        <WorldTopBar inventory={food} roomName={roomName} online={online} status={status}
+          onSettings={() => { keysRef.current.clear(); setPanel('settings'); }} />
         {((near && !panel && !huntPoint && !battle && !result && !sheetOpen && !arcadeOpen && !npcDialog) || (foodNotice && !panel)) &&
           <div className="absolute bottom-14 right-2 z-10 flex max-w-[48%] flex-col items-end gap-1 sm:right-4">
             {near && !panel && !huntPoint && !battle && !result && !sheetOpen && !arcadeOpen && !npcDialog &&
