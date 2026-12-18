@@ -9,9 +9,9 @@ import type { UserProfile } from '../../types/multiplayer';
 import { CommandDex } from '../CommandDex';
 import { BookOpen, Compass, DoorOpen, Map, Package, Settings2, X } from 'lucide-react';
 
-export type WorldPanel = 'map' | 'inventory' | 'dex' | 'settings';
+export type WorldPanel = 'map' | 'inventory' | 'dex' | 'settings' | 'shop';
 export const hudButton = 'inline-flex items-center gap-2 rounded border border-slate-600 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300';
-const panelTitles: Record<WorldPanel, string> = { map: 'Carte', inventory: 'Inventaire', dex: 'KernelDex', settings: 'Réglages du jeu' };
+const panelTitles: Record<WorldPanel, string> = { map: 'Carte', inventory: 'Inventaire', dex: 'KernelDex', settings: 'Réglages du jeu', shop: 'Comptoir du Root Café' };
 
 export function WorldHudActions({ setPanel }: { setPanel: (panel: WorldPanel) => void }) {
   return <nav aria-label="Raccourcis du monde" className="flex flex-wrap gap-2">
@@ -36,7 +36,9 @@ export function WorldHudDialog({ panel, onClose, children }: { panel: WorldPanel
     };
   }, []);
   return <dialog ref={ref} aria-label={panelTitles[panel]} onCancel={e => { e.preventDefault(); onClose(); }}
-    className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-xl border border-cyan-400/70 bg-[#0b1325] p-0 text-slate-100 shadow-2xl backdrop:bg-black/70">
+    className={'m-auto max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto border p-0 text-slate-100 shadow-2xl backdrop:bg-black/70 ' + (panel === 'shop' || panel === 'inventory'
+      ? 'max-w-3xl rounded-sm border-[#a4774d] bg-[#0c1517]'
+      : 'max-w-5xl rounded-xl border-cyan-400/70 bg-[#0b1325]')}>
     <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-700 bg-[#0b1325] px-4 py-3">
       <h2 className="font-mono text-lg font-bold text-amber-300">{panelTitles[panel]}</h2>
       <button type="button" onClick={onClose} className={hudButton}><X size={15} aria-hidden="true" />Fermer</button>
@@ -128,7 +130,6 @@ export function WorldInventory({ user }: { user: UserProfile }) {
         <p className="my-2 text-sm">{commands} commandes et {creatures} créatures découvertes sur ce navigateur.</p>
       </section>
     </div>
-    <p className="text-xs text-slate-400">Les objets à ramasser et les consommables ne sont pas encore activés.</p>
   </div>;
 }
 

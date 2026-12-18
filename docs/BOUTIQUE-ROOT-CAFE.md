@@ -25,4 +25,49 @@ pour ce lot ; ne pas récupérer les icônes depuis une maquette.
 - Priorité : produire l’atlas découpé, puis tester ramassage → inventaire et achat → inventaire → reconnexion. Afficher des quantités, pas une simple collection de vignettes. Effets de nourriture hors duel classé, aucun avantage en PvP ; prix, gains et effets à équilibrer dans un lot distinct.
 - Recette attendue : achat valide, fonds insuffisants, tentative d’interaction à distance, second ramassage rejeté, état conservé après reconnexion et redémarrage, ancien compte compatible, mobile et clavier.
 
-Ce document référence les sprites ; il n’active ni la boutique, ni le ramassage ni la consommation.
+La première implémentation est décrite ci-dessous.
+
+## Premier lot jouable
+
+- **48 dessins** découpés à partir de la planche validée dans un seul atlas transparent. **8 produits** activés : café, thé, eau, jus, ramen, sandwich, pomme et beignet. Les autres restent prêts graphiquement, mais hors vente.
+- Un compte existant ou neuf démarre avec **25 crédits du jeu**. Approcher du comptoir du Root Café, puis choisir « Parler au comptoir ». Aucun moyen de paiement ni achat réel.
+- Cinq objets sont placés sur des cases libres du **Parc des Daemons** et du **Parvis**, en ligne. L’objet disparaît pour le compte qui le ramasse, sans priver les autres joueurs. La Route 01 solo est indépendante des comptes et n’alimente pas cet inventaire en ligne.
+- Le serveur reprend la position du joueur connecté, le prix du catalogue et l’objet de la carte. Solde, quantités et ramassages sont sauvegardés ensemble dans le stockage atomique des comptes. Aucun champ libre du client ne peut définir un prix ou une quantité. Débit refusé si la sauvegarde échoue, si le joueur est trop loin ou assis.
+- Le menu **Inventaire** affiche les quantités. Pas de consommation, de bonus, de gain de crédits ni de changement des duels dans ce lot.
+
+Regénération à partir de la planche d’origine : `python tools/cut_root_cafe_food.py /chemin/planche.png`. Le script vérifie le SHA-256, l’absence de chevauchement visible et conserve la transparence.
+
+## Habillage du comptoir et du sac
+
+La carte du café et les provisions partagent les mêmes sprites 64 px sans lissage.
+Boissons et snacks sont séparés ; les cartes affichent le prix en crédits du jeu,
+la quantité déjà détenue ou le solde insuffisant. La confirmation d’achat reste
+visible en haut de la carte. Quatre colonnes sur PC, deux sur téléphone.
+Aucun changement des prix, des sauvegardes ni des effets en combat.
+
+## Revendre au barista
+
+Le sprite `pnj_salon/pnj_barista` signale le comptoir sur la carte, sans nouveau
+dialogue IA ni nouveau dessin. Depuis le comptoir, **Acheter** ouvre le catalogue
+et **Vendre** montre le contenu revendable du sac. Prix de reprise : la moitié
+du tarif d’achat, arrondie à l’inférieur (ramen : 9 → 4, pomme : 3 → 1).
+Un objet ramassé peut être revendu, mais le ramassage ne se réactive jamais.
+L’achat-revente réduit le solde ; la revente ne crée pas de stock partagé ni de
+transaction en argent réel. Aucun paiement, avantage de combat ou transfert entre
+joueurs. Le serveur fixe le prix et enregistre crédit et retrait ensemble, même
+si deux onglets essaient de vendre le dernier exemplaire.
+
+## Boucle de démo : route → combat → comptoir
+
+- Fantôme BSOD dans l’allée nord du Parc (6 crédits) et Golem Rouillé au Parvis (8).
+  S’approcher et choisir **Combattre**. Le jeu réutilise le moteur d’arène contre
+  un adversaire joué par le serveur. Les commandes restent des actions de jeu.
+- Seul un K.O. victorieux paie. Fuite, délai écoulé et défaite ne rapportent rien.
+  Le même monstre récupère une minute après une victoire, par compte. Aucun
+  transfert entre comptes ou entre l’aventure hors ligne et le portefeuille en ligne.
+- Le serveur ouvre le combat à proximité, vérifie la position et calcule les
+  dégâts. La sauvegarde enregistre récompense et délai ensemble, sans endpoint
+  permettant de déclarer soi-même un résultat. Le même portefeuille paie le barista.
+- **En réserve** : la livraison du jour reste dans le commit
+  `dbd4e4ed20591de75aa8b4c0f2e0b8bfeb2a7118`, retirée de la boucle jouable.
+  Pas de scénario imposé dans la démo.
