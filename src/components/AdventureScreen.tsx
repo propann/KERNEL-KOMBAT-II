@@ -1,5 +1,5 @@
 import { recordCreatureDiscovery } from '../client/commandDex';
-import { BESTIARY_FIGHTERS, findCreature } from '../shared/bestiary';
+import { findCreature } from '../shared/bestiary';
 // Écran AVENTURE (RPG simple, solo) : on marche sur la carte aventure.tmj, les hautes
 // herbes (objets `zone`) déclenchent des combats sauvages contre l'IA existante,
 // les `trainer` lancent des duels fixes, le `boss` (gates) termine l'aventure.
@@ -10,6 +10,7 @@ import { IconSprite } from './IconSprite';
 import { loadSpriteSheet, drawSpriteFrame } from '../engine/spriteManifestLoader';
 import { parseTmj, parseTsj, tileSrcRect, type ClientMap } from '../shared/world/tmj';
 import { worldAvatarFrame } from '../shared/spritesManifest';
+import { expeditionAvatarSheets } from '../shared/playerAvatars';
 import { FIGHTER_MANIFEST_SHEET } from '../engine/spriteSheetLoader';
 import { loadGameSettings } from '../client/settingsStorage';
 import { HealthBar } from './battle/HealthBar';
@@ -21,6 +22,9 @@ import { SettingsModal } from './SettingsModal';
 import { getFighterById } from '../data/fightersAndStages';
 import {
   ADVENTURE_MAPS,
+  adventureChallenge,
+  adventureTrialProgress,
+  adventureVictoryKey,
   BOSS_FIGHTER,
   ENCOUNTER_COOLDOWN_MS,
   findSpawn,
@@ -31,6 +35,7 @@ import {
   resolveExit,
   rollEncounter,
   type AdventureSave,
+  type AdventureEncounterKind,
 } from '../shared/adventure';
 import type { FighterId, StageId } from '../types/game';
 
@@ -43,9 +48,8 @@ interface AdventureScreenProps {
   status: string;
 }
 
-type BattleKind = 'wild' | 'trainer' | 'boss';
 interface BattleState {
-  kind: BattleKind;
+  kind: AdventureEncounterKind;
   p2Id: FighterId;
   label: string;
 }
@@ -54,14 +58,12 @@ const CW = 960;
 const CH = 640;
 const SPEED = 130; // px/s
 const PLAYER_R = 10;
-const pickEncounter = (map: string) => map === 'aventure'
-  ? BESTIARY_FIGHTERS[Math.floor(Math.random() * BESTIARY_FIGHTERS.length)]
-  : pickWildFighter(Math.random);
 
 export function AdventureScreen({ onExit, onSave, onReload, initialSave, player, status }: AdventureScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapRef = useRef<{ map: ClientMap; tsj: ReturnType<typeof parseTsj>; img: HTMLImageElement } | null>(null);
   const sheetRef = useRef<Awaited<ReturnType<typeof loadSpriteSheet>> | null>(null);
+  const encounterArtRef = useRef<NonNullable<typeof sheetRef.current> | null>(null);
   const opponentsRef = useRef(new Map<string, NonNullable<typeof sheetRef.current>>());
   const posRef = useRef({ x: 2 * 32, y: 10 * 32, dir: 'down' as 'up' | 'down' | 'left' | 'right', moving: false });
   const keysRef = useRef(new Set<string>());
@@ -98,6 +100,7 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
   const [settingsOpen, setSettingsOpen] = useState(false);
   const p1Id = player.avatarId;
   const startHp = useRef(save.hp);
+  const trials = adventureTrialProgress(save.defeated);
   const healthPct = save.hp * 100 / RPG_MAX_HP;
 
   function checkpoint(patch: Partial<AdventureSave> = {}) {
@@ -157,7 +160,22 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', pause); };
   }, []);
 
-  // chargement carte + avatar (une carte par mapId de l'aventure)
+  // Le portrait choisi au compte suit le joueur en exploration ; l’arène garde son FighterId séparé.
+  const avatarId = player.playerAvatarId;
+  useEffect(() => {
+    let alive = true;
+    sheetRef.current = null;
+    void (async () => {
+      for (const name of expeditionAvatarSheets(avatarId)) {
+        const sheet = await loadSpriteSheet(name).catch(() => null);
+        if (!alive) return;
+        if (sheet) { sheetRef.current = sheet; return; }
+      }
+    })();
+    return () => { alive = false; };
+  }, [avatarId]);
+
+  // Chargement de la carte (une par mapId de l'aventure)
   useEffect(() => {
     let alive = true;
     mapRef.current = null;
@@ -174,20 +192,22 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
         im.onerror = reject;
         im.src = `/assets/maps/${tsRef.source.replace(/[^/]+$/, tsj.image)}`;
       });
-      const sh = await loadSpriteSheet('avatar_chibi').catch(() => null);
-      for (const o of map.objects) {
-        if (o.type !== 'trainer' && o.type !== 'boss') continue;
-        const fighterId = String(o.properties.fighterId);
-        const name = FIGHTER_MANIFEST_SHEET[fighterId as FighterId];
-        if (name && !opponentsRef.current.has(fighterId)) {
-          void loadSpriteSheet(name).then(sprite => {
-            if (alive) opponentsRef.current.set(fighterId, sprite);
-          }).catch(() => { /* Le repère reste visible si la planche ne peut pas charger. */ });
+      void loadSpriteSheet('rpg_rencontres').catch(() => null).then(atlas => {
+        if (!alive) return;
+        encounterArtRef.current = atlas;
+        for (const o of map.objects) {
+          if (o.type !== 'trainer' && o.type !== 'boss') continue;
+          const fighterId = String(o.properties.fighterId);
+          const name = FIGHTER_MANIFEST_SHEET[fighterId as FighterId];
+          if (name && !Object.hasOwn(atlas?.manifest.tags ?? {}, fighterId) && !opponentsRef.current.has(fighterId)) {
+            void loadSpriteSheet(name).then(sprite => {
+              if (alive) opponentsRef.current.set(fighterId, sprite);
+            }).catch(() => { /* Le repère reste visible si aucune planche ne peut charger. */ });
+          }
         }
-      }
+      });
       if (!alive) return;
       mapRef.current = { map, tsj, img };
-      sheetRef.current = sh;
       // position : spawn visé (transition), sinon sauvegarde (1er chargement), sinon spawn default
       const p = posRef.current;
       if (pendingSpawnRef.current) {
@@ -310,23 +330,30 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
           if (p.moving && pointInRect(p.x, p.y, o) && nowMs - lastEncounterRef.current > ENCOUNTER_COOLDOWN_MS) {
             lastEncounterRef.current = nowMs;
             if (rollEncounter(Math.random)) {
-              const f = pickEncounter(mapIdRef.current);
-              setMsg(`Combat sauvage ! ${getFighterById(f).name} attaque !`);
+              const f = pickWildFighter(Math.random);
+              const name = findCreature(f)?.name ?? getFighterById(f).name;
+              setMsg(`Rencontre sauvage : ${name} !`);
               keysRef.current.clear();
               startHp.current = resumeAdventure(saveRef.current).hp;
-              setBattle({ kind: 'wild', p2Id: f, label: findCreature(f)?.name ?? getFighterById(f).name });
+              setBattle({ kind: 'wild', p2Id: f, label: name });
               return;
             }
           }
         } else if (o.type === 'trainer' || o.type === 'boss') {
-          const key = `${o.type}:${o.properties.fighterId}`;
-          if (suppressedFight.current !== key && !defeatedRef.current.has(key) && nowMs - lastEncounterRef.current > ENCOUNTER_COOLDOWN_MS && pointInRect(p.x, p.y, o)) {
-            const fid = String(o.properties.fighterId) as FighterId;
-            const isBoss = o.type === 'boss';
-            setMsg(isBoss ? `BOSS ! ${getFighterById(fid).name} bloque la route !` : `Dresseur : ${getFighterById(fid).name} !`);
+          const id = String(o.properties.fighterId);
+          if (suppressedFight.current === `${o.type}:${id}` || nowMs - lastEncounterRef.current <= ENCOUNTER_COOLDOWN_MS || !pointInRect(p.x, p.y, o)) continue;
+          const challenge = adventureChallenge(o.type, id, defeatedRef.current);
+          if (challenge.status === 'locked') {
+            const { remaining } = adventureTrialProgress(defeatedRef.current);
+            setMsg(`Combat ultime verrouillé. Défis restants : ${remaining.map(trial => trial.name).join(', ')}.`);
+            continue;
+          }
+          if (challenge.status === 'ready') {
+            const label = getFighterById(challenge.fighterId).name;
+            setMsg(o.type === 'boss' ? `Combat ultime : ${label} !` : `Défi du scénario : ${label} !`);
             keysRef.current.clear();
             startHp.current = resumeAdventure(saveRef.current).hp;
-            setBattle({ kind: isBoss ? 'boss' : 'trainer', p2Id: fid, label: getFighterById(fid).name });
+            setBattle({ kind: o.type, p2Id: challenge.fighterId, label });
             return;
           }
         }
@@ -369,13 +396,17 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
         } else if (o.type === 'trainer' || o.type === 'boss') {
           const fighterId = String(o.properties.fighterId);
           const defeated = defeatedRef.current.has(`${o.type}:${fighterId}`);
-          const sprite = opponentsRef.current.get(fighterId);
-          const idle = sprite?.manifest.tags.idle;
+          const encounterArt = encounterArtRef.current;
+          const mapPose = encounterArt && Object.hasOwn(encounterArt.manifest.tags, fighterId)
+            ? encounterArt.manifest.tags[fighterId] : undefined;
+          const sprite = mapPose ? encounterArt : opponentsRef.current.get(fighterId);
+          const idle = mapPose ?? sprite?.manifest.tags.idle;
           if (sprite && idle) {
-            const h = o.type === 'boss' ? 64 : 48;
+            const h = o.type === 'boss' ? 64 : mapPose ? 54 : 48;
             const w = Math.round(h * sprite.manifest.frameW / sprite.manifest.frameH);
             ctx.globalAlpha = defeated ? .55 : 1;
-            drawSpriteFrame(ctx, sprite, idle.from, Math.round(o.x + (o.width - w) / 2), Math.round(o.y + o.height - h), w, h);
+            const foot = mapPose ? Math.round(h * .95) : h;
+            drawSpriteFrame(ctx, sprite, idle.from, Math.round(o.x + (o.width - w) / 2), Math.round(o.y + o.height - foot), w, h);
             ctx.globalAlpha = 1;
           } else {
             ctx.fillStyle = defeated ? 'rgba(148,163,184,0.25)' : 'rgba(251,191,36,0.35)';
@@ -396,12 +427,14 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
         ctx.fillStyle = '#fcd34d';
         ctx.fillText(o.properties.label, x, y);
       }
-      // joueur (avatar chibi du salon)
+      // Le point d’appui du sprite et les collisions du personnage sont distincts.
       const sh = sheetRef.current;
       if (sh) {
         const fi = worldAvatarFrame(sh.manifest, { dir: p.dir, anim: p.moving ? 'walk' : 'idle', now });
-        const scale = 44 / sh.manifest.frameH;
-        drawSpriteFrame(ctx, sh, fi, Math.round(p.x - (sh.manifest.frameW * scale) / 2), Math.round(p.y - sh.manifest.frameH * scale), Math.round(sh.manifest.frameW * scale), Math.round(sh.manifest.frameH * scale));
+        const modern = sh.manifest.name.startsWith('rpg_');
+        const scale = (modern ? 54 : 44) / sh.manifest.frameH;
+        const foot = modern ? 0.95 : 1;
+        drawSpriteFrame(ctx, sh, fi, Math.round(p.x - (sh.manifest.frameW * scale) / 2), Math.round(p.y - sh.manifest.frameH * foot * scale), Math.round(sh.manifest.frameW * scale), Math.round(sh.manifest.frameH * scale));
       } else {
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(p.x - 10, p.y - 24, 20, 24);
@@ -422,9 +455,12 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
     setBattle(null);
     const current = saveRef.current;
     if (summary.winner === 'p1') {
-      if (b.kind !== 'wild') defeatedRef.current.add(`${b.kind}:${b.p2Id}`);
-      checkpoint({ battlesWon: current.battlesWon + 1, bossDefeated: current.bossDefeated || b.kind === 'boss' });
-      if (b.kind === 'boss') setVictory(true);
+      const key = adventureVictoryKey(b.kind, b.p2Id, defeatedRef.current);
+      if (key) defeatedRef.current.add(key);
+      const bossWon = key === `boss:${BOSS_FIGHTER}`;
+      checkpoint({ battlesWon: current.battlesWon + 1, bossDefeated: current.bossDefeated || bossWon });
+      if (bossWon) setVictory(true);
+      else if (key && adventureTrialProgress(defeatedRef.current).unlocked) setMsg('Tous les défis sont gagnés. Le combat ultime t’attend au temple !');
       else setMsg(`Victoire contre ${b.label} ! La route continue.`);
     } else {
       const m = mapRef.current;
@@ -498,6 +534,7 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
         mode="arcade"
         settings={settings}
         p1Name={player.displayName ?? player.username}
+        p2Name={battle.kind === 'wild' ? battle.label : undefined}
         expedition={{ initialHp: startHp.current, onHealth: hp => { checkpoint({ hp: Math.floor(hp) }); } }}
         onOpenSettings={() => setSettingsOpen(true)}
         onExitToSelect={() => {
@@ -541,6 +578,16 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
         <p className="mb-1 text-center text-xs text-amber-100">PV de l’expédition</p>
         <HealthBar hp={save.hp} maxHp={RPG_MAX_HP} pct={healthPct} trailPct={healthPct} side="left" showValue />
       </div>
+      <details className="w-full max-w-[960px] rounded border border-amber-900 bg-slate-950/85 px-3 py-2 text-xs text-amber-100">
+        <summary className="cursor-pointer font-semibold">
+          Défis : {trials.completed}/{trials.total} · Combat ultime {trials.unlocked ? 'débloqué' : 'verrouillé'}
+        </summary>
+        <p className="my-1 text-slate-300">Seules les victoires contre les combattants du scénario ouvrent le combat ultime. Les rencontres sauvages comptent à part.</p>
+        <ul className="grid gap-1 sm:grid-cols-2">
+          {trials.remaining.map(trial => <li key={trial.fighterId}>{ADVENTURE_MAPS[trial.mapId].name} : {trial.name}</li>)}
+          {trials.unlocked && <li>Bill Gates t’attend au Temple Linux.</li>}
+        </ul>
+      </details>
       {saveNotice}
       {errorLoading && <p role="alert">La carte n’a pas pu être chargée. La sauvegarde reste intacte.</p>}
       <canvas ref={canvasRef} width={CW} height={CH} className="border border-slate-700 bg-black max-w-full" style={{ imageRendering: 'pixelated' }} />
