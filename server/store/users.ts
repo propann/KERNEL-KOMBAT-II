@@ -1,13 +1,36 @@
+import { parseAccountSettings } from '../../src/shared/accountSettings.ts';
+import type { FoodInventory } from '../../src/shared/world/food.ts';
+import { normalizeTrainingSystems } from '../../src/shared/trainingAffinities.ts';
 // Comptes utilisateurs : stockage JSON persistant (DATA_DIR), hash scrypt, jetons HMAC signés.
 import crypto from 'crypto';
 import fs from 'fs';
 import type { FighterId, ShellPack, StageId } from '../../src/types/game.ts';
-import type { UserProfile } from '../../src/types/multiplayer.ts';
+import type { RecentTableMatch, UserProfile } from '../../src/types/multiplayer.ts';
 import { SESSION_SECRET, USERS_FILE } from '../config.ts';
+import { normalizeDisplayName, normalizePlayerAvatarId } from '../../src/shared/playerAvatars.ts';
+import { normalizeRole, type Role } from '../../src/shared/moderation/roles.ts';
 
 export interface StoredUser extends UserProfile {
+  expedition?: import('../http/expedition.ts').ExpeditionRecord;
+  food?: FoodInventory;
+  gradeProgress?: import('../../src/shared/world/grades.ts').GradeProgress;
+  huntWinsAt?: Partial<Record<import('../../src/shared/world/hunt.ts').RouteMonster, number>>;
   passwordHash: string; // salt:scryptHex
   createdAt: number;
+  recentTableMatches?: RecentTableMatch[];
+  recovery?: import('./recovery.ts').StoredRecovery;
+  /** Augmente à chaque changement de mot de passe : les anciens jetons deviennent invalides. */
+  sessionVersion?: number;
+  /** Date de demande de suppression ; effacement définitif 7 jours plus tard. */
+  deletionRequestedAt?: number;
+  // Modération (server/moderation) : jamais dans le profil public, jamais lus depuis le client.
+  role?: Role;
+  lastLoginAt?: number;
+  rulesAcceptedAt?: number;
+  /** Comptes ignorés par ce joueur. */
+  ignored?: string[];
+  /** Ancien pseudo après un renommage forcé, tant que le joueur n'en a pas choisi un autre. */
+  renamedFrom?: string;
 }
 
 export const VALID_AVATARS = new Set<FighterId>([
@@ -36,34 +59,58 @@ export function getUsers(): StoredUser[] {
 }
 
 function loadUsersFromDisk(): StoredUser[] {
+  let raw: string;
   try {
-    if (fs.existsSync(USERS_FILE)) {
-      const raw = fs.readFileSync(USERS_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.map((u) => ({
-          ...u,
-          preferredShell: normalizeShellPack(u?.preferredShell, u?.avatarId),
-        }));
-      }
-    }
-  } catch {
-    // start fresh if file corrupted
+    raw = fs.readFileSync(USERS_FILE, 'utf-8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw new Error('Stockage des comptes illisible : démarrage arrêté pour préserver users.json.');
   }
-  return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.some((row) =>
+      !row || typeof row.id !== 'string' || typeof row.username !== 'string' ||
+      typeof row.passwordHash !== 'string',
+    )) throw new Error('Format invalide');
+    return parsed.map((u) => ({
+      ...u,
+      preferredShell: normalizeShellPack(u.preferredShell, u.avatarId),
+      // comptes d'avant la mission avatars : fallback displayName=username, avatar=chibi
+      displayName: normalizeDisplayName(u.displayName, u.username),
+      playerAvatarId: normalizePlayerAvatarId(u.playerAvatarId),
+      trainingSystems: normalizeTrainingSystems(u.trainingSystems),
+      accountSettings: parseAccountSettings(u.accountSettings),
+      role: normalizeRole(u.role),
+      ignored: Array.isArray(u.ignored) ? u.ignored.filter((id: unknown) => typeof id === 'string') : undefined,
+    }));
+  } catch {
+    // Ne jamais prendre un fichier existant et illisible pour une base vide.
+    throw new Error('Fichier des comptes invalide : démarrage arrêté pour préserver users.json.');
+  }
 }
 
 export function initUsers(): void {
   usersCache = loadUsersFromDisk();
 }
 
-export function saveUsersToDisk() {
+export function saveUsersToDisk(users: readonly StoredUser[] = usersCache): boolean {
+  let scratch: string | undefined;
   try {
-    const tmp = `${USERS_FILE}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(usersCache, null, 2), 'utf-8');
+    // Temporaire privé sur le même volume pour que le remplacement soit atomique.
+    scratch = fs.mkdtempSync(USERS_FILE + '.tmp-');
+    const tmp = scratch + '/users.json';
+    fs.writeFileSync(tmp, JSON.stringify(users, null, 2), {
+      encoding: 'utf-8', mode: 0o600, flag: 'wx', flush: true,
+    });
     fs.renameSync(tmp, USERS_FILE);
-  } catch (err) {
-    console.error('Failed to persist users:', err);
+    return true;
+  } catch {
+    console.error('Échec de sauvegarde des comptes.');
+    return false;
+  } finally {
+    if (scratch) {
+      try { fs.rmSync(scratch, { recursive: true, force: true }); } catch { /* ne pas annuler une sauvegarde réussie */ }
+    }
   }
 }
 
@@ -82,9 +129,13 @@ export function verifyPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
+function sessionVersionOf(userId: string): number {
+  return usersCache.find((u) => u.id === userId)?.sessionVersion ?? 0;
+}
+
 export function signToken(userId: string): string {
   const payload = Buffer.from(
-    JSON.stringify({ uid: userId, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 })
+    JSON.stringify({ uid: userId, v: sessionVersionOf(userId), exp: Date.now() + 1000 * 60 * 60 * 24 * 7 })
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
@@ -102,9 +153,11 @@ export function verifyToken(token: string | undefined): string | null {
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8')) as {
       uid: string;
+      v?: number; // absent des jetons émis avant les sessions révocables
       exp: number;
     };
     if (!data.uid || data.exp < Date.now()) return null;
+    if ((data.v ?? 0) !== sessionVersionOf(data.uid)) return null;
     return data.uid;
   } catch {
     return null;
@@ -123,6 +176,8 @@ export function toPublicProfile(u: StoredUser): UserProfile {
     wins: u.wins,
     losses: u.losses,
     commandsRun: u.commandsRun,
+    displayName: normalizeDisplayName(u.displayName, u.username),
+    playerAvatarId: normalizePlayerAvatarId(u.playerAvatarId),
   };
 }
 

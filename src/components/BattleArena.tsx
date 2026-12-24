@@ -8,6 +8,9 @@ import { soundEngine } from '../engine/soundEngine';
 import type { FighterId, GameMode, GameSettings, StageId } from '../types/game';
 import { useBattleLoop } from './battle/useBattleLoop';
 import { BattleHud } from './battle/BattleHud';
+import { t } from '../shared/content/i18n';
+import type { ArcadeBattleOptions, ArcadeBattleSummary } from './battle/arcadeOptions';
+import { arcadeRackLabels } from './battle/rackLabels';
 
 export interface MatchSummaryData {
   winner: 'p1' | 'p2' | 'draw';
@@ -22,6 +25,8 @@ export interface MatchSummaryData {
   p1Damage: number;
   p1Commands: number;
   highestHit: number;
+  /** Relevé du combat, présent seulement dans le parcours du mode Arcade. */
+  arcade?: ArcadeBattleSummary;
 }
 
 interface BattleArenaProps {
@@ -32,8 +37,14 @@ interface BattleArenaProps {
   settings: GameSettings;
   /** Pseudo du profil local (démo solo) affiché à la place du nom du perso. */
   p1Name?: string;
+  /** Nom de la créature en Expédition, distinct du modèle de combat réutilisé. */
+  p2Name?: string;
+  opponentSkin?: string;
   onOpenSettings: () => void;
   onExitToSelect: () => void;
+  expedition?: { initialHp: number; onHealth: (hp: number) => void };
+  /** Parcours du mode Arcade ; l'objet doit rester le même pendant tout le combat. */
+  arcade?: ArcadeBattleOptions;
   onMatchEnd: (summary: MatchSummaryData) => void;
 }
 
@@ -44,11 +55,15 @@ export function BattleArena({
   mode,
   settings,
   p1Name,
+  p2Name,
+  opponentSkin,
   onOpenSettings,
   onExitToSelect,
   onMatchEnd,
+  expedition,
+  arcade,
 }: BattleArenaProps) {
-  const loop = useBattleLoop({ p1Id, p2Id, stageId, mode, settings, onMatchEnd });
+  const loop = useBattleLoop({ p1Id, p2Id, stageId, mode, settings, onMatchEnd, expedition, opponentSkin, arcade });
   const {
     simRef, hud, paused, setPaused,
     p1InputRef, p2InputRef,
@@ -151,6 +166,7 @@ export function BattleArena({
       p1Id={p1Id}
       p2Id={p2Id}
       p1Name={p1Name}
+      p2Name={p2Name}
       p1Profile={loop.p1Profile}
       p2Profile={loop.p2Profile}
       stageProfile={loop.stageProfile}
@@ -162,6 +178,10 @@ export function BattleArena({
       setPaused={setPaused}
       onOpenSettings={onOpenSettings}
       onExitToSelect={onExitToSelect}
+      exitLabel={expedition ? 'Fuir le combat' : arcade ? t('arcade.fight.quit') : undefined}
+      finalBoss={arcade?.kind === 'fight' ? arcade.finalBoss : undefined}
+      rackLabels={arcade?.kind === 'rack' ? arcadeRackLabels(arcade.theme, arcade.seconds) : undefined}
+      linuxRack={arcade?.kind === 'rack' && arcade.theme === 'linux'}
       callTagAssist={callTagAssist}
       p1AssistReady={p1AssistReady}
       p1Partner={p1Partner}
@@ -172,6 +192,7 @@ export function BattleArena({
       p1OverheatLeft={p1OverheatLeft}
       p2OverheatLeft={p2OverheatLeft}
       canvasRef={loop.canvasRef}
+      simRef={loop.simRef}
       p1InputRef={p1InputRef}
       p2InputRef={p2InputRef}
       p1Input={p1Input}

@@ -1,0 +1,9 @@
+{
+  "perso": "nora",
+  "sources": {
+    "marche_et_repos": "rpg_nora (bibliothèque V2)",
+    "assise": "nora-assis-debout-v02.png",
+    "arcade": "nora-arcade.png"
+  },
+  "note": "Échelle uniforme, pieds au bas de la case ; assise fixe, mobilier dessiné à part."
+}

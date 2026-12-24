@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/assets/screens/title.jpg" alt="KERNEL KOMBAT II — The Open Source War" width="100%">
+<img src="docs/assets/banniere.svg" alt="KERNEL KOMBAT II — Sysadmin Edition" width="100%">
 
 # KERNEL KOMBAT II
 ### Sysadmin Edition
@@ -13,6 +13,8 @@ Linux contre Windows, en pixel art 16 bits : chaque commande que tu tapes devien
 </div>
 
 ---
+
+**[▶ Jouer en ligne](https://www.kernel-kombat-ii.duckdns.org)**, sans rien installer. Le solo ne demande pas de compte.
 
 ## L'idée
 
@@ -136,7 +138,8 @@ Honnêtement :
 - 🟠 les sprites sont une première version, de qualité inégale, et certains personnages changent
   d'apparence d'une image à l'autre : ils vont être refaits ;
 - 🟠 il reste des réglages de sécurité à faire avant une ouverture large ;
-- ❌ pas encore de tests automatiques.
+- ✅ plus de 600 tests automatiques, lancés à chaque PR ;
+- 🟠 le monde en ligne est jouable (Root Café, parc, routes, duels à table) et continue de s'enrichir.
 
 La liste complète est dans [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md).
 

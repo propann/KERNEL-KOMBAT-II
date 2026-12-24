@@ -9,3 +9,7 @@ data
 .github
 coverage
 tests
+
+# Sources graphiques et captures conservées dans Git, inutiles en production.
+assets-src
+docs/images

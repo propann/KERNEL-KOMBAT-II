@@ -2,11 +2,23 @@
 // (docs/PROTOCOLE_V2.md § 4-6). Le serveur valide chaque message entrant ici.
 import { z } from 'zod';
 import { PROTOCOL_VERSION } from './version.ts';
+import { ROLES } from '../moderation/roles.ts';
+import { REPORT_DETAILS_MAX, REPORT_REASONS } from '../moderation/reports.ts';
 
 /* ---------- types de base ---------- */
 
 export const UserId = z.string().regex(/^usr_[0-9a-f]{16}$/);
-export const RoomId = z.enum(['hall', 'linux_lab', 'redmond_office', 'noc', 'arcade', 'cafeteria', 'trophies']);
+export const RoomId = z.enum([
+  'hall', 'linux_lab', 'redmond_office', 'noc', 'arcade', 'cafeteria', 'trophies',
+  // Monde « Parc » (docs/FORMAT-MONDE-PARC-2026-12-16.md) : parc + bâtiment central (salon/arène)
+  // + temples Linux/Windows + leurs cathédrales.
+  'park', 'central_hall', 'arena', 'temple_linux', 'temple_windows', 'cathedrale_linux', 'cathedrale_windows',
+  'parvis', 'mine',
+  'route_nord', 'route_est', 'route_sud', 'route_ouest',
+  'aventure', 'aventure_parc', 'aventure_temple',
+  // Sanctuaire du Scripteur Ultime (boss final, île nord de la carte du monde)
+  'sanctuaire',
+]);
 export const TableId = z.string().regex(/^[a-z_]+:\d+$/);
 export const BattleId = z.string().regex(/^b_\d+_[0-9a-f]{4}$/);
 export const Side = z.union([z.literal(1), z.literal(2)]);
@@ -34,12 +46,17 @@ export const UserProfile = z.strictObject({
   wins: z.number().int().min(0),
   losses: z.number().int().min(0),
   commandsRun: z.number().int().min(0),
+  // Avatars de salon (optionnels : absents = compte d'avant la mission, fallback chibi/username)
+  displayName: z.string().min(1).max(24).optional(),
+  playerAvatarId: z.string().min(1).max(24).optional(),
 });
 
 export const WorldPlayer = z.strictObject({
   id: UserId,
   name: z.string(),
   avatar: FighterId,
+  displayName: z.string().min(1).max(24).optional(),
+  playerAvatar: z.string().min(1).max(24).optional(),
   color: z.string(),
   title: z.string(),
   x: z.number().int().min(0).max(4096),
@@ -53,6 +70,8 @@ export const SeatView = z.strictObject({
   id: UserId,
   name: z.string(),
   avatar: FighterId,
+  displayName: z.string().min(1).max(24).optional(),
+  playerAvatar: z.string().min(1).max(24).optional(),
 });
 
 export const TableView = z.strictObject({
@@ -70,6 +89,7 @@ export const ChatMessage = z.strictObject({
   id: z.string(),
   userId: z.string(),
   username: z.string(),
+  displayName: z.string().min(1).max(24).optional(),
   color: z.string(),
   text: z.string().min(1).max(140),
   timestamp: z.number().int().min(0),
@@ -106,16 +126,22 @@ export const BattleState = z.strictObject({
 });
 
 export const BattleEvent = z.discriminatedUnion('k', [
-  z.strictObject({ k: z.literal('jab'), side: Side, dmg: z.number().int().min(1), tokens: z.number().int().min(0) }),
+  // D5 : domain/os optionnels sur le jab (couleurs/VFX côté client, facultatifs)
+  z.strictObject({
+    k: z.literal('jab'), side: Side, dmg: z.number().int().min(1), tokens: z.number().int().min(0),
+    domain: CommandDomain.optional(), os: CommandOS.optional(),
+  }),
   z.strictObject({
     k: z.literal('hit'), side: Side, cmd: z.string().max(160), move: z.string().max(64),
     domain: CommandDomain, os: CommandOS, stars: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
     dmg: z.number().int().min(0), heal: z.number().int().min(0), shield: z.boolean(), superCombo: z.boolean(),
+    tokens: z.number().int().min(0).optional(), // D5 : nb de tokens (affichage), facultatif
   }),
   z.strictObject({ k: z.literal('syntax'), side: Side, cmd: z.string().max(160), reason: z.string().max(200) }),
   z.strictObject({ k: z.literal('overheat'), side: Side, until: z.number().int().min(0) }),
   z.strictObject({ k: z.literal('ko'), side: Side }),
-  z.strictObject({ k: z.literal('round'), winner: Side, reason: z.enum(['KO', 'TIME']) }),
+  // D5 : winner 0 = round nul (égalité), comme battle:end
+  z.strictObject({ k: z.literal('round'), winner: z.union([Side, z.literal(0)]), reason: z.enum(['KO', 'TIME']) }),
   z.strictObject({ k: z.literal('disconnect'), side: Side, graceUntil: z.number().int().min(0) }),
   z.strictObject({ k: z.literal('reconnect'), side: Side }),
 ]);
@@ -139,6 +165,11 @@ const C2S = {
   'battle:exec': z.strictObject({ text: z.string().min(1).max(160) }),
   'battle:forfeit': z.strictObject({}),
   'battle:rematch': z.strictObject({ want: z.boolean() }),
+  // Lot C : parler à un PNJ (texte adressé volontairement au PNJ uniquement)
+  'npc:talk': z.strictObject({ npcId: z.string().min(1).max(32), text: z.string().min(1).max(200) }),
+  // I3 : menu d'un joueur. Les autres actions de modération sont des commandes de room:chat.
+  'mod:ignore': z.strictObject({ userId: UserId, ignore: z.boolean() }),
+  'mod:report': z.strictObject({ userId: UserId, reason: z.enum(REPORT_REASONS), details: z.string().trim().max(REPORT_DETAILS_MAX) }),
 } as const;
 
 /* ---------- § 5 : serveur -> client ---------- */
@@ -180,6 +211,23 @@ const S2C = {
     reason: z.enum(['KO', 'TIME', 'FORFEIT', 'DISCONNECT']),
     stats: z.record(z.string(), z.number()).optional(),
   }),
+  // Lot C : réponse d'un PNJ (generated = produite par le LLM ; sinon réplique locale)
+  'npc:say': z.strictObject({
+    npcId: z.string().min(1).max(32),
+    text: z.string().max(400),
+    generated: z.boolean(),
+  }),
+  // I1/I3 : messages privés de la modération (une version antérieure du client les ignore)
+  'mod:state': z.strictObject({
+    role: z.enum(ROLES),
+    muted: z.nullable(z.strictObject({ until: z.nullable(z.number().int().min(0)), reason: z.string().max(200) })),
+    ignored: z.array(z.strictObject({ id: UserId, name: z.string() })).max(200),
+    renameRequired: z.boolean(),
+  }),
+  'mod:notice': z.strictObject({
+    kind: z.enum(['info', 'error', 'warning', 'announce', 'report', 'kick', 'ban']),
+    text: z.string().min(1).max(5000),
+  }),
 } as const;
 
 /* ---------- enveloppe ---------- */
@@ -204,6 +252,9 @@ export const ClientMessage = z.discriminatedUnion('t', [
   envelope('battle:exec', C2S['battle:exec']),
   envelope('battle:forfeit', C2S['battle:forfeit']),
   envelope('battle:rematch', C2S['battle:rematch']),
+  envelope('npc:talk', C2S['npc:talk']),
+  envelope('mod:ignore', C2S['mod:ignore']),
+  envelope('mod:report', C2S['mod:report']),
 ]);
 
 export const ServerMessage = z.discriminatedUnion('t', [
@@ -222,6 +273,9 @@ export const ServerMessage = z.discriminatedUnion('t', [
   envelope('battle:state', S2C['battle:state']),
   envelope('battle:event', S2C['battle:event']),
   envelope('battle:end', S2C['battle:end']),
+  envelope('npc:say', S2C['npc:say']),
+  envelope('mod:state', S2C['mod:state']),
+  envelope('mod:notice', S2C['mod:notice']),
 ]);
 
 export type ClientMessage = z.infer<typeof ClientMessage>;

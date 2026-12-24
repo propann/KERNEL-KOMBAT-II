@@ -1,0 +1,9 @@
+{
+  "perso": "mika",
+  "sources": {
+    "marche_et_repos": "rpg_mika (bibliothèque V2)",
+    "assise": "mika-assis-debout.png",
+    "arcade": "mika-arcade.png"
+  },
+  "note": "Échelle uniforme, pieds au bas de la case ; assise fixe, mobilier dessiné à part."
+}

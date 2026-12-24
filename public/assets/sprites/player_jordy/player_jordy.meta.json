@@ -1,0 +1,9 @@
+{
+  "perso": "jordy",
+  "sources": {
+    "marche_et_repos": "rpg_jordy (bibliothèque V2)",
+    "assise": "jordy-assis-debout.png",
+    "arcade": "jordy-arcade.png"
+  },
+  "note": "Échelle uniforme, pieds au bas de la case ; assise fixe, mobilier dessiné à part."
+}

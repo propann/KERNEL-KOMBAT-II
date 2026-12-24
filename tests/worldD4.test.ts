@@ -9,6 +9,7 @@ import http from 'http';
 // DATA_DIR isolé AVANT d'importer la config du serveur
 process.env.DATA_DIR = mkdtempSync(path.join(tmpdir(), 'kk2-d4-'));
 process.env.SESSION_SECRET = 'test-secret-d4';
+process.env.NPC_LLM_ENABLED = 'false';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import express from 'express';
@@ -18,6 +19,8 @@ import crypto from 'crypto';
 const { initUsers, getUsers, signToken, hashPassword } = await import('../server/store/users.ts');
 const { attachWebSocketServer } = await import('../server/net/ws.ts');
 const { resetWorldStateForTests } = await import('../server/net/worldWs.ts');
+const { World } = await import('../server/world/world.ts');
+const { loadAllMaps } = await import('../server/world/mapData.ts');
 const { getWorld } = await import('../server/world/world.ts');
 const { PROTOCOL_VERSION } = await import('../src/shared/protocol/version.ts');
 const { isBlockedPx } = await import('../server/world/mapData.ts');
@@ -99,7 +102,7 @@ afterAll(async () => {
 }, 30000);
 
 describe('D4 — monde multi-salles sur /ws (2 vrais clients)', () => {
-  it('deux joueurs se voient dans le hall, deltas, porte, isolation, déconnexion', async () => {
+  it('deux joueurs se voient au Root Café, deltas, porte, isolation, déconnexion', async () => {
     const uA = makeUser('AliceD4');
     const uB = makeUser('BobD4');
     const A = new TestClient(port);
@@ -110,16 +113,16 @@ describe('D4 — monde multi-salles sur /ws (2 vrais clients)', () => {
 
     // welcome + snapshot hall pour les deux
     const wA = await A.waitFor((m) => m.t === 'welcome');
-    expect(wA.d.roomId).toBe('hall');
+    expect(wA.d.roomId).toBe('central_hall');
     const snapA = await A.waitFor((m) => m.t === 'room:snapshot');
-    expect(snapA.d.roomId).toBe('hall');
+    expect(snapA.d.roomId).toBe('central_hall');
     // B reçoit un room:enter (son arrivée ou celle de A selon la course au hello)
     await B.waitFor((m) => m.t === 'room:enter');
     await B.waitFor((m) => m.t === 'room:snapshot');
 
     const world = getWorld();
-    // les deux sont bien dans le hall côté serveur
-    expect(world.snapshot('hall').players.map((p) => p.id).sort()).toEqual([uA.id, uB.id].sort());
+    // les deux sont bien au Root Café côté serveur
+    expect(world.snapshot('central_hall').players.map((p) => p.id).sort()).toEqual([uA.id, uB.id].sort());
     const pA = world.getPlayer(uA.id)!;
 
     // 1) A bouge -> B reçoit un room:delta contenant A
@@ -137,7 +140,7 @@ describe('D4 — monde multi-salles sur /ws (2 vrais clients)', () => {
     expect(corr.d.x).toBe(x0 + 40);
 
     // 3) mur -> room:correct (place A à côté d'un mur en white-box, puis move dans le mur)
-    const map = world.mapOf('hall');
+    const map = world.mapOf('central_hall');
     let wall: { x: number; y: number } | null = null;
     let free: { x: number; y: number } | null = null;
     outer: for (let ty = 0; ty < map.height && !wall; ty++) {
@@ -160,16 +163,16 @@ describe('D4 — monde multi-salles sur /ws (2 vrais clients)', () => {
     A.send('room:move', { x: wall!.x, y: wall!.y, dir: 'right', run: false });
     await A.waitFor((m) => m.t === 'room:correct' && m.d.x === free!.x);
 
-    // 4) porte : A sur la zone de la porte -> A passe dans linux_lab, B reçoit room:leave
-    const door = map.doors.find((d) => d.doorId === 'hall_south')!;
+    // 4) porte : A sur la zone de la porte -> A passe dans arena, B reçoit room:leave
+    const door = map.doors.find((d) => d.doorId === 'central_north')!;
     pA.x = door.rect.x + door.rect.w / 2;
     pA.y = door.rect.y + door.rect.h / 2;
-    A.send('room:door', { doorId: 'hall_south' });
-    const snapLab = await A.waitFor((m) => m.t === 'room:snapshot' && m.d.roomId === 'linux_lab');
-    expect(snapLab.d.tables.length).toBe(2);
+    A.send('room:door', { doorId: 'central_north' });
+    const snapLab = await A.waitFor((m) => m.t === 'room:snapshot' && m.d.roomId === 'arena');
+    expect(snapLab.d.tables.length).toBe(1);
     await B.waitFor((m) => m.t === 'room:leave' && m.d.id === uA.id);
 
-    // 5) isolation : A bouge dans linux_lab -> B (hall) ne reçoit aucun delta de A
+    // 5) isolation : A bouge dans arena -> B (hall) ne reçoit aucun delta de A
     const bCountBefore = B.msgs.filter((m) => m.t === 'room:delta').length;
     const pA2 = world.getPlayer(uA.id)!;
     pA2.lastMoveAt = Date.now() - 2000;
@@ -177,10 +180,10 @@ describe('D4 — monde multi-salles sur /ws (2 vrais clients)', () => {
     await new Promise((r) => setTimeout(r, 500));
     const bDeltasAfter = B.msgs.filter((m) => m.t === 'room:delta').length;
     expect(bDeltasAfter).toBe(bCountBefore); // aucun delta reçu par B
-    // A reçoit bien son propre delta (elle est dans linux_lab)
+    // A reçoit bien son propre delta (elle est dans arena)
     await A.waitFor((m) => m.t === 'room:delta' && m.d.p.some((e: unknown[]) => e[0] === uA.id));
 
-    // 6) déconnexion : B se déconnecte -> un 3e client dans le hall reçoit room:leave de B
+    // 6) déconnexion : B se déconnecte -> un 3e client au Root Café reçoit room:leave de B
     const uC = makeUser('CarolD4');
     const C = new TestClient(port);
     await C.open();
@@ -193,7 +196,7 @@ describe('D4 — monde multi-salles sur /ws (2 vrais clients)', () => {
     C.send('room:chat', { text: 'salut le hall' });
     const chatEcho = await C.waitFor((m) => m.t === 'room:chat' && m.d.text === 'salut le hall');
     expect(chatEcho.d.username).toBe('CarolD4');
-    // isolation : A est dans linux_lab, elle envoie un message -> C (hall) ne le reçoit PAS
+    // isolation : A est dans arena, elle envoie un message -> C (hall) ne le reçoit PAS
     const cChatCount = C.msgs.filter((m) => m.t === 'room:chat').length;
     const pA3 = world.getPlayer(uA.id)!;
     pA3.lastMoveAt = Date.now() - 2000;
@@ -216,5 +219,59 @@ describe('D4 — monde multi-salles sur /ws (2 vrais clients)', () => {
     const err = await bad.waitFor((m) => m.t === 'error');
     expect(['PROTOCOL', 'AUTH']).toContain(err.d.code);
     bad.close();
+  });
+  it('un PNJ du salon répond en privé à proximité, sans API externe', async () => {
+    const uA = makeUser('NpcRecetteA');
+    const uB = makeUser('NpcRecetteB');
+    const A = new TestClient(port);
+    const B = new TestClient(port);
+    try {
+      await Promise.all([A.open(), B.open()]);
+      A.hello(uA.token);
+      B.hello(uB.token);
+      await Promise.all([A.waitFor((m) => m.t === 'welcome'), B.waitFor((m) => m.t === 'welcome')]);
+      A.send('npc:talk', { npcId: 'tux', text: 'Où est la borne ?' });
+      await A.waitFor((m) => m.t === 'error' && m.d.code === 'DENIED');
+      const world = getWorld();
+      const p = world.getPlayer(uA.id)!;
+      const tux = world.mapOf(p.roomId).npcs.find((npc) => npc.npcId === 'tux')!;
+      p.x = tux.x + 10;
+      p.y = tux.y;
+      A.send('npc:talk', { npcId: 'tux', text: 'Où est la borne ?' });
+      const reply = await A.waitFor((m) => m.t === 'npc:say');
+      expect(reply.d).toMatchObject({ npcId: 'tux', generated: false });
+      expect(reply.d.text).toMatch(/borne/i);
+      expect(B.msgs.some((m) => m.t === 'npc:say')).toBe(false);
+    } finally {
+      A.close();
+      B.close();
+    }
+  });
+
+});
+
+describe('sweepIdle — anti marche dans le vide', () => {
+  it('passe un joueur walk à idle après 1,5 s sans mouvement, pas un joueur assis', () => {
+    const w = new World(loadAllMaps());
+    const u = { id: 'usr_test1', name: 't', avatar: 'linus' as const, color: '#fff', title: '' };
+    w.addPlayer(u, 'hall', 1000);
+    const sp = w.spawnPoint('hall', 'default');
+    w.movePlayer(u.id, sp.x + 10, sp.y, 'right', false, 1100); // dt=0,1s -> anim walk, lastMoveAt=1100
+    expect(w.getPlayer(u.id)?.anim).toBe('walk');
+    w.sweepIdle(2100); // 1000 ms écoulées -> encore walk
+    expect(w.getPlayer(u.id)?.anim).toBe('walk');
+    w.sweepIdle(2601); // > 1500 ms -> idle
+    expect(w.getPlayer(u.id)?.anim).toBe('idle');
+    // assis : jamais touché par le sweep, même avec anim=walk résiduel
+    w.sitPlayer(u.id, 'central_hall:1', 1);
+    const seated = w.getPlayer(u.id)!;
+    seated.anim = 'walk';
+    w.sweepIdle(99000);
+    expect(w.getPlayer(u.id)?.anim).toBe('walk');
+    expect(w.getPlayer(u.id)?.seat).toEqual({ tableId: 'central_hall:1', side: 1 });
+    // debout : le sweep repasse à idle
+    w.standPlayer(u.id);
+    w.sweepIdle(100000);
+    expect(w.getPlayer(u.id)?.anim).toBe('idle');
   });
 });

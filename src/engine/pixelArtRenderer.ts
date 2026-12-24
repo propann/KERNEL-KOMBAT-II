@@ -9,7 +9,84 @@ import {
   StageId,
 } from '../types/game';
 import { STAGE_IMAGES } from '../data/screens';
-import { getSpriteSheetFrame, initAttachedSpritesheets, SheetAnimKey } from './spriteSheetLoader';
+import { getManifestAnimFrame, getSpriteSheetFrame, initAttachedSpritesheets, SheetAnimKey } from './spriteSheetLoader';
+import { drawSpriteFrame, loadSpriteSheet } from './spriteManifestLoader.ts';
+import { tagFrames, type SpriteManifest } from '../shared/spritesManifest.ts';
+
+// --- Lot VFX 16/12 : UN effet image par événement de combat (visuel uniquement) ---
+// attaque/jab -> vfx_flammes/poing_feu au poing de l'attaquant ; impact (pose hit) ->
+// vfx_combat/explosion sur le touché ; victoire (banner) -> vfx_combat/anneau_etoiles.
+// Aucun changement de règles : on ne fait que dessiner par-dessus la scène existante.
+interface ActiveVfx {
+  sheet: string;
+  tag: string;
+  x: number;
+  y: number;
+  start: number;
+  dur: number;
+  size: number;
+}
+const activeVfx: ActiveVfx[] = [];
+const lastPose = new WeakMap<object, string>();
+const lastBanner: { v: string | null } = { v: null };
+const vfxSheets: Record<string, { manifest: SpriteManifest; image: HTMLImageElement } | null | undefined> = {};
+let vfxPreloadStarted = false;
+
+function preloadVfxSheets(): void {
+  if (vfxPreloadStarted) return;
+  vfxPreloadStarted = true;
+  for (const n of ['vfx_flammes', 'vfx_combat']) {
+    loadSpriteSheet(n)
+      .then((s) => { vfxSheets[n] = s; })
+      .catch(() => { vfxSheets[n] = null; });
+  }
+}
+
+function pushVfx(v: ActiveVfx): void {
+  activeVfx.push(v);
+  if (activeVfx.length > 8) activeVfx.shift();
+}
+
+function updateCombatEventVfx(scene: RenderSceneState, nowMs: number): void {
+  preloadVfxSheets();
+  for (const f of [scene.p1, scene.p2]) {
+    const prev = lastPose.get(f);
+    if (prev !== f.pose) {
+      if (f.pose === 'jab' || f.pose.startsWith('attack')) {
+        pushVfx({ sheet: 'vfx_flammes', tag: 'poing_feu', x: f.x + f.facing * 26, y: GROUND_Y - 58, start: nowMs, dur: 420, size: 60 });
+      } else if (f.pose === 'hit') {
+        pushVfx({ sheet: 'vfx_combat', tag: 'explosion', x: f.x, y: GROUND_Y - 46, start: nowMs, dur: 520, size: 76 });
+      }
+      if (f.pose === 'victory') {
+        pushVfx({ sheet: 'vfx_combat', tag: 'anneau_etoiles', x: f.x, y: GROUND_Y - 70, start: nowMs, dur: 900, size: 110 });
+      }
+      lastPose.set(f, f.pose);
+    }
+  }
+  if (scene.bannerText !== lastBanner.v) {
+    if (scene.bannerText && /WIN|VICTOIRE/i.test(scene.bannerText)) {
+      pushVfx({ sheet: 'vfx_combat', tag: 'anneau_etoiles', x: CANVAS_W / 2, y: 92, start: nowMs, dur: 900, size: 110 });
+    }
+    lastBanner.v = scene.bannerText;
+  }
+}
+
+function drawCombatEventVfx(ctx: CanvasRenderingContext2D, nowMs: number): void {
+  for (let i = activeVfx.length - 1; i >= 0; i--) {
+    const v = activeVfx[i];
+    const t = nowMs - v.start;
+    if (t > v.dur) {
+      activeVfx.splice(i, 1);
+      continue;
+    }
+    const sheet = vfxSheets[v.sheet];
+    if (!sheet) continue;
+    const frames = tagFrames(sheet.manifest, v.tag);
+    if (frames.length === 0) continue;
+    const f = frames[Math.floor((t / 70) % frames.length)];
+    drawSpriteFrame(ctx, sheet, f.i, Math.round(v.x - v.size / 2), Math.round(v.y - v.size / 2), v.size, v.size);
+  }
+}
 
 export const CANVAS_W = 480;
 export const CANVAS_H = 240;
@@ -62,12 +139,15 @@ export interface RenderSceneState {
   camX: number; // dynamic camera parallax offset (-36..+36)
   p1: FighterCombatState;
   p2: FighterCombatState;
+  opponentSkin?: CreatureSkin;
   assists: AssistSpriteVfx[];
   isBonusRack: boolean;
   rackHp: number;
   rackMaxHp: number;
   rackHitFlash: number;
   rackShake: number;
+  /** Habillage du rack bonus ; Windows par défaut. */
+  rackTheme?: 'windows' | 'linux';
   projectiles: ProjectileVfx[];
   particles: ParticleVfx[];
   floatingTexts: FloatingTextVfx[];
@@ -607,8 +687,10 @@ export function drawWindowsServerRack(
   maxHp: number,
   time: number,
   hitFlash: number,
-  shake: number
+  shake: number,
+  theme: 'windows' | 'linux' = 'windows'
 ) {
+  const isLinux = theme === 'linux';
   const ratio = Math.max(0, hp / Math.max(1, maxHp));
   const rx = 316 + (shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0);
   const ry = GROUND_Y - 102;
@@ -618,7 +700,7 @@ export function drawWindowsServerRack(
 
   if (ratio <= 0) {
     drawOutlinedRect(ctx, rx + 4, GROUND_Y - 26, 64, 26, '#334155', '#090b12');
-    px(ctx, rx + 10, GROUND_Y - 22, 22, 8, '#1d4ed8');
+    px(ctx, rx + 10, GROUND_Y - 22, 22, 8, isLinux ? '#15803d' : '#1d4ed8');
     px(ctx, rx + 42, GROUND_Y - 18, 16, 12, '#0f172a');
     px(ctx, rx + 8, GROUND_Y - 48, 6, 24, '#475569');
     px(ctx, rx + 56, GROUND_Y - 38, 6, 16, '#475569');
@@ -636,18 +718,31 @@ export function drawWindowsServerRack(
   drawOutlinedRect(ctx, rx + tilt, ry, 72, 100, bodyColor, '#090b12');
   px(ctx, rx + 4 + tilt, ry + 4, 64, 92, '#1e293b');
 
-  // 4-pane Windows Logo Header
+  // En-tête : quatre carreaux pour Windows, une invite « > _ » pour Linux
   px(ctx, rx + 6 + tilt, ry + 6, 60, 10, '#0f172a');
-  px(ctx, rx + 10 + tilt, ry + 8, 3, 3, '#ef4444');
-  px(ctx, rx + 14 + tilt, ry + 8, 3, 3, '#22c55e');
-  px(ctx, rx + 10 + tilt, ry + 12, 3, 3, '#3b82f6');
-  px(ctx, rx + 14 + tilt, ry + 12, 3, 3, '#facc15');
+  if (isLinux) {
+    px(ctx, rx + 10 + tilt, ry + 8, 2, 2, '#4ade80');
+    px(ctx, rx + 12 + tilt, ry + 10, 2, 2, '#4ade80');
+    px(ctx, rx + 10 + tilt, ry + 12, 2, 2, '#4ade80');
+    px(ctx, rx + 15 + tilt, ry + 13, 4, 1, '#4ade80');
+  } else {
+    px(ctx, rx + 10 + tilt, ry + 8, 3, 3, '#ef4444');
+    px(ctx, rx + 14 + tilt, ry + 8, 3, 3, '#22c55e');
+    px(ctx, rx + 10 + tilt, ry + 12, 3, 3, '#3b82f6');
+    px(ctx, rx + 14 + tilt, ry + 12, 3, 3, '#facc15');
+  }
   px(ctx, rx + 22 + tilt, ry + 10, 38, 3, '#94a3b8');
 
   const isBsod = ratio <= 0.55;
   const bsodBlink = isBsod && Math.sin(time * 16) > -0.4;
   drawOutlinedRect(ctx, rx + 8 + tilt, ry + 20, 56, 30, '#090b12', '#475569');
-  if (isBsod) {
+  if (isLinux) {
+    // Terminal : lignes vertes, puis rouges quand le noyau panique
+    px(ctx, rx + 10 + tilt, ry + 22, 52, 26, '#020617');
+    for (let l = 0; l < 5; l++) {
+      px(ctx, rx + 13 + tilt, ry + 25 + l * 4, 16 + ((l * 13) % 28), 2, isBsod ? (bsodBlink ? '#f87171' : '#991b1b') : '#4ade80');
+    }
+  } else if (isBsod) {
     px(ctx, rx + 10 + tilt, ry + 22, 52, 26, bsodBlink ? '#0050ef' : '#0036a8');
     px(ctx, rx + 14 + tilt, ry + 25, 2, 2, '#ffffff');
     px(ctx, rx + 14 + tilt, ry + 30, 2, 2, '#ffffff');
@@ -735,11 +830,14 @@ export function drawFighterSpriteById(
   }
 }
 
+type CreatureSkin = { sheet: Parameters<typeof drawSpriteFrame>[1]; tag: string };
+
 export function drawFighter(
   ctx: CanvasRenderingContext2D,
   state: FighterCombatState,
   time: number,
-  nowMs: number
+  nowMs: number,
+  skin?: CreatureSkin,
 ) {
   ctx.save();
   ctx.translate(Math.round(state.x), GROUND_Y);
@@ -777,17 +875,6 @@ export function drawFighter(
     ctx.globalAlpha = 1;
   }
 
-  if (isKo) {
-    ctx.translate(0, -10);
-    ctx.rotate(-Math.PI / 2);
-  } else if (isHit) {
-    ctx.translate(-6, 0);
-  } else if (isAttacking) {
-    ctx.translate(10, 0);
-  } else if (isJab) {
-    ctx.translate(6, 0);
-  }
-
   const breath = isKo ? 0 : Math.round(Math.sin(time * 7) * 1.5);
   const flashWhite = isHit && Math.floor(time * 30) % 2 === 0;
 
@@ -805,16 +892,49 @@ export function drawFighter(
             : isJab
               ? 'jab'
               : 'idle';
-  const sheetFrame = getSpriteSheetFrame(state.fighterId, sheetAnim, time);
-  if (sheetFrame) {
+  // H2 pilote : atlas 128 px piloté par manifeste (poses déjà directionnelles, K.O. déjà couché
+  // dans la planche -> pas de rotation ni de translation de pose). Secours = atlas 96 px.
+  const manifestAnim = skin ? null : getManifestAnimFrame(state.fighterId, sheetAnim, time);
+  if (!manifestAnim) {
+    if (isKo) {
+      ctx.translate(0, -10);
+      ctx.rotate(-Math.PI / 2);
+    } else if (isHit) {
+      ctx.translate(-6, 0);
+    } else if (isAttacking) {
+      ctx.translate(10, 0);
+    } else if (isJab) {
+      ctx.translate(6, 0);
+    }
+  }
+  if (skin) {
+    ctx.save();
+    if (flashWhite) ctx.filter = 'brightness(2.2)';
+    const suffix = isKo || isHit ? '_hit' : isShielding ? '_guard' : isAttacking ? '_attack' : isJab ? '_jab' : '';
+    const frames = skin.sheet.manifest.tags;
+    const pose = frames[skin.tag + suffix] ?? frames[skin.tag];
+    if (pose) drawSpriteFrame(ctx, skin.sheet, pose.from, -55, -103 + breath, 110, 110);
+    ctx.restore();
+  } else if (manifestAnim) {
     ctx.save();
     if (flashWhite) {
       ctx.filter = 'brightness(2.2)';
     }
-    ctx.drawImage(sheetFrame, -48, -94 + breath, 96, 96);
+    // case 128 px, pieds à y=120 -> origine au sol : -64 en x, 2-120 = -118 en y
+    drawSpriteFrame(ctx, manifestAnim.sheet, manifestAnim.i, -64, -118 + breath, 128, 128);
     ctx.restore();
   } else {
-    drawFighterSpriteById(ctx, state.fighterId, time, breath, isAttacking, isJab, isVictory, flashWhite);
+    const sheetFrame = getSpriteSheetFrame(state.fighterId, sheetAnim, time);
+    if (sheetFrame) {
+      ctx.save();
+      if (flashWhite) {
+        ctx.filter = 'brightness(2.2)';
+      }
+      ctx.drawImage(sheetFrame, -48, -94 + breath, 96, 96);
+      ctx.restore();
+    } else {
+      drawFighterSpriteById(ctx, state.fighterId, time, breath, isAttacking, isJab, isVictory, flashWhite);
+    }
   }
 
   // Active Monitoring Cyber-Shield Hex Aura
@@ -1613,15 +1733,19 @@ export function renderBattleScene(ctx: CanvasRenderingContext2D, scene: RenderSc
   // 4. Fighters / Windows Server Rack
   drawFighter(ctx, scene.p1, scene.time, nowMs);
   if (scene.isBonusRack) {
-    drawWindowsServerRack(ctx, scene.rackHp, scene.rackMaxHp, scene.time, scene.rackHitFlash, scene.rackShake);
+    drawWindowsServerRack(ctx, scene.rackHp, scene.rackMaxHp, scene.time, scene.rackHitFlash, scene.rackShake, scene.rackTheme);
   } else {
-    drawFighter(ctx, scene.p2, scene.time, nowMs);
+    drawFighter(ctx, scene.p2, scene.time, nowMs, scene.opponentSkin);
   }
 
   // 5. Projectiles, Particles & Floating Damage/Callout Text
   drawProjectiles(ctx, scene.projectiles, scene.time);
   drawParticles(ctx, scene.particles);
   drawFloatingTexts(ctx, scene.floatingTexts);
+
+  // 5b. VFX sprite par événement de combat (lot 16/12, un effet max par événement)
+  updateCombatEventVfx(scene, nowMs);
+  drawCombatEventVfx(ctx, nowMs);
 
   // 6. Live Arcade Hit Combo Counters
   if (scene.p1.comboHits >= 2 && scene.p1.comboResetAt > nowMs) {

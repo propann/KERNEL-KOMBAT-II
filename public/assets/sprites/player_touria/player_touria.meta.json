@@ -1,0 +1,9 @@
+{
+  "perso": "touria",
+  "sources": {
+    "marche_et_repos": "rpg_touria (bibliothèque V2)",
+    "assise": "touria-assis-debout.png",
+    "arcade": "touria-arcade.png"
+  },
+  "note": "Échelle uniforme, pieds au bas de la case ; assise fixe, mobilier dessiné à part."
+}

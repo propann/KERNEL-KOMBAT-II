@@ -1,7 +1,8 @@
+import { touchesFloorObject, WORLD_PLAYER_RADIUS } from '../../src/shared/world/floorCollision.ts';
 // Monde multi-salles (D4) : logique pure, testable, temps injecté.
 // Le serveur fait autorité : positions, collisions (grille Tiled), portes, salle courante.
 // Aucun accès réseau ici : worldWs.ts fait le câblage WebSocket.
-import { isBlockedPx, loadAllMaps, validateMaps, type MapData } from './mapData.ts';
+import { isBlockedPx, isTileBlockedPx, loadAllMaps, validateMaps, type MapData } from './mapData.ts';
 import { z } from 'zod';
 import { WorldPlayer, TableView } from '../../src/shared/protocol/messages.ts';
 
@@ -16,7 +17,7 @@ type Anim = 'idle' | 'walk' | 'run' | 'sit' | 'type' | 'cheer';
 export const WALK_SPEED = 90; // px/s
 export const RUN_SPEED = 150; // px/s
 export const SPEED_TOLERANCE = 1.2; // +20 % de tolérance (PROTOCOLE_V2.md § 4)
-export const PLAYER_R = 10; // rayon de collision du joueur (px)
+export const PLAYER_R = WORLD_PLAYER_RADIUS; // rayon de collision du joueur (px)
 export const DEFAULT_ROOM = 'hall';
 
 export interface WorldUser {
@@ -25,6 +26,10 @@ export interface WorldUser {
   avatar: FighterId;
   color: string;
   title: string;
+  /** Nom du personnage affiché (salon/chat) — défaut = username. */
+  displayName?: string;
+  /** Avatar de salon (catalogue playerAvatars) — défaut = chibi. */
+  playerAvatar?: string;
 }
 
 export interface PlayerState {
@@ -42,6 +47,7 @@ export interface ChatEntry {
   id: string;
   userId: string;
   username: string;
+  displayName?: string;
   color: string;
   text: string;
   timestamp: number;
@@ -71,6 +77,11 @@ export class World {
   readonly tableSeats = new Map<string, { side1: string | null; side2: string | null }>();
   /** roomId -> userIds dont la position a changé depuis le dernier delta */
   private readonly dirty = new Map<string, Set<string>>();
+  /** D5 : fournisseur posé par server/tables/tableManager.ts — partie dynamique de la
+   * TableView (phase, countdown, queue, spectators, score). null = table toujours FREE. */
+  tableViewProvider:
+    | ((tableId: string) => Partial<Pick<TableViewData, 'phase' | 'countdown' | 'queue' | 'spectators' | 'score'>> | null)
+    | null = null;
 
   constructor(maps: Map<string, MapData>) {
     const errors = validateMaps(maps);
@@ -93,6 +104,11 @@ export class World {
     const log = this.chatLog.get(roomId) ?? [];
     log.push(entry);
     this.chatLog.set(roomId, log.slice(-30));
+  }
+
+  /** Compte supprimé : ses messages ne sont plus envoyés aux nouveaux arrivants. */
+  forgetChat(userId: string): void {
+    for (const [roomId, log] of this.chatLog) this.chatLog.set(roomId, log.filter((entry) => entry.userId !== userId));
   }
 
   /** Siège un joueur à une table (1 ou 2) ; renvoie false si occupé. */
@@ -163,6 +179,8 @@ export class World {
   }
 
   removePlayer(userId: string): { roomId: string } | null {
+    // libère le siège éventuel pour que la place soit reprise après déconnexion
+    this.standPlayer(userId);
     for (const [roomId, players] of this.rooms) {
       if (players.delete(userId)) {
         this.markDirty(roomId, userId);
@@ -170,6 +188,14 @@ export class World {
       }
     }
     return null;
+  }
+
+  /** Met à jour les champs d'identité d'un joueur connecté (profil édité) et marque la salle dirty. */
+  updateUser(userId: string, patch: Partial<WorldUser>): void {
+    const p = this.getPlayer(userId);
+    if (!p) return;
+    Object.assign(p.user, patch);
+    this.markDirty(p.roomId, userId);
   }
 
   getPlayer(userId: string): PlayerState | null {
@@ -188,9 +214,22 @@ export class World {
    * Valide un déplacement client : vitesse (marche 90 / course 150 px/s, +20 %), collision,
    * limites de la carte. Retourne 'corrected' (avec la dernière position valide) si refusé.
    */
+  /** Passe à 'idle' les joueurs qui n'ont plus envoyé de mouvement depuis > staleMs (anti "marche dans le vide"). */
+  sweepIdle(now: number, staleMs = 1500): void {
+    for (const room of this.rooms.values()) {
+      for (const p of room.values()) {
+        if ((p.anim === 'walk' || p.anim === 'run') && !p.seat && now - p.lastMoveAt > staleMs) {
+          p.anim = 'idle';
+          this.markDirty(p.roomId, p.user.id);
+        }
+      }
+    }
+  }
+
   movePlayer(userId: string, x: number, y: number, dir: Dir, run: boolean, now: number): MoveResult {
     const p = this.getPlayer(userId);
     if (!p) return { status: 'ignored' };
+    if (p.seat) return { status: 'ignored' }; // assis : pas de déplacement
     if (!Number.isFinite(x) || !Number.isFinite(y)) return { status: 'ignored' };
     const map = this.mapOf(p.roomId);
 
@@ -205,17 +244,20 @@ export class World {
     const nx = Math.max(PLAYER_R, Math.min(map.width * map.tileW - PLAYER_R, Math.round(x)));
     const ny = Math.max(PLAYER_R, Math.min(map.height * map.tileH - PLAYER_R, Math.round(y)));
 
-    // collision : cercle du joueur ramené à ses 4 points cardinaux + centre
-    const pts = [
-      [nx, ny],
-      [nx - PLAYER_R, ny],
-      [nx + PLAYER_R, ny],
-      [nx, ny - PLAYER_R],
-      [nx, ny + PLAYER_R],
-    ];
-    for (const [cx, cy] of pts) {
-      if (isBlockedPx(map, cx, cy)) {
-        return { status: 'corrected', correct: { x: p.x, y: p.y } };
+    const blocked = (cx: number, cy: number) => {
+      return touchesFloorObject(map.furniture, cx, cy, PLAYER_R) ||
+        [[0, 0], [PLAYER_R, 0], [-PLAYER_R, 0], [0, PLAYER_R], [0, -PLAYER_R]]
+          .some(([dx, dy]) => isTileBlockedPx(map, cx + dx, cy + dy));
+    };
+    if (blocked(nx, ny)) return { status: 'corrected', correct: { x: p.x, y: p.y } };
+
+    // Vérifier le trajet complet dans le café, même après un temps réseau long.
+    if (map.roomId === 'central_hall') {
+      const steps = Math.ceil(Math.hypot(nx - p.x, ny - p.y) / 5);
+      for (let i = 1; i < steps; i++) {
+        const sx = p.x + (nx - p.x) * i / steps;
+        const sy = p.y + (ny - p.y) * i / steps;
+        if (blocked(sx, sy)) return { status: 'corrected', correct: { x: p.x, y: p.y } };
       }
     }
 
@@ -264,6 +306,8 @@ export class World {
       id: p.user.id as WorldPlayerView['id'],
       name: p.user.name,
       avatar: p.user.avatar,
+      displayName: p.user.displayName ?? p.user.name,
+      playerAvatar: p.user.playerAvatar ?? 'chibi',
       color: p.user.color,
       title: p.user.title,
       x: p.x,
@@ -281,16 +325,22 @@ export class World {
       const seatView = (uid: string | null) => {
         if (!uid) return null;
         const p = this.getPlayer(uid);
-        return p ? { id: p.user.id as never, name: p.user.name, avatar: p.user.avatar } : null;
+        return p
+          ? { id: p.user.id as never, name: p.user.name, avatar: p.user.avatar, displayName: p.user.displayName ?? p.user.name, playerAvatar: p.user.playerAvatar ?? 'chibi' }
+          : null;
       };
+      // D5 : phase/countdown/queue/spectators/score viennent du TableManager (provider) ;
+      // les sièges restent calculés ici. Sans provider : comportement historique (FREE).
+      const extra = this.tableViewProvider?.(t.tableId) ?? null;
       return {
         id: t.tableId as TableViewData['id'],
         kind: t.kind,
         seats: [seatView(occ.side1), seatView(occ.side2)] as [null, null],
-        phase: 'FREE' as const,
-        countdown: null,
-        queue: [],
-        spectators: 0,
+        phase: extra?.phase ?? ('FREE' as const),
+        countdown: extra?.countdown ?? null,
+        queue: extra?.queue ?? [],
+        spectators: extra?.spectators ?? 0,
+        ...(extra?.score ? { score: extra.score } : {}),
       };
     });
   }

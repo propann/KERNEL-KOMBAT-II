@@ -1,6 +1,50 @@
 import { CommandDomain } from '../types/game';
 
-export type MusicTrack = 'none' | 'select' | 'battle' | 'turbo_battle' | 'boss';
+export type MusicTrack =
+  | 'none' | 'select' | 'battle' | 'turbo_battle' | 'boss' | 'lounge'
+  // pistes 17/12 (BIBLIOTHEQUE-PROPRE-V2) :
+  | 'boot' | 'cafe' | 'bugs' | 'pluie' | 'pierre_neon' | 'fantome_bsod' | 'double_credit' | 'neon_boot';
+
+/**
+ * Pistes MP3 livrées le 16/12 (public/assets/audio/, sources GAMMA consignées dans
+ * tools/audio_16dec_sources.json). Si une piste n'a pas de MP3, le séquenceur synth
+ * 16-bit existant fait repli.
+ */
+export const MP3_TRACKS: Partial<Record<MusicTrack, string>> = {
+  select: '/assets/audio/cyberpunk_pulse.mp3', // accueil / menus
+  lounge: '/assets/audio/warm_retro_pads.mp3', // salon en ligne (monde v2)
+  battle: '/assets/audio/arcade_assault.mp3', // combat
+  turbo_battle: '/assets/audio/arcade_assault.mp3', // combat turbo
+  boss: '/assets/audio/boss_theme_drop.mp3', // boss
+  // 17/12 — BIBLIOTHEQUE-PROPRE-V2 (racine)
+  boot: '/assets/audio/boot_du_jeu.mp3',            // hall d'accueil
+  cafe: '/assets/audio/cozy_cyber_cafe.mp3',         // Root Café (central_hall)
+  bugs: '/assets/audio/balade_parmi_les_bugs.mp3',  // parc / extérieur
+  pluie: '/assets/audio/la_pluie_de_commandes.mp3', // labo Linux
+  pierre_neon: '/assets/audio/la_pierre_et_le_neon.mp3', // cathédrales
+  fantome_bsod: '/assets/audio/le_fantome_bsod.mp3', // sanctuaire (boss final)
+  double_credit: '/assets/audio/double_credit.mp3', // arène / résultats
+  neon_boot: '/assets/audio/neon_boot_sequence.mp3',
+};
+
+/** Variantes B des mêmes morceaux (livraison 16/12, « (1) » côté GAMMA). */
+export const MP3_TRACKS_B: Partial<Record<MusicTrack, string>> = {
+  select: '/assets/audio/cyberpunk_pulse_b.mp3',
+  lounge: '/assets/audio/warm_retro_pads_b.mp3',
+  battle: '/assets/audio/arcade_assault_b.mp3',
+  turbo_battle: '/assets/audio/arcade_assault_b.mp3',
+  boss: '/assets/audio/boss_theme_drop_b.mp3',
+  boot: '/assets/audio/boot_du_jeu_b.mp3',
+  cafe: '/assets/audio/cozy_cyber_cafe_b.mp3',
+  bugs: '/assets/audio/balade_parmi_les_bugs_b.mp3',
+  pluie: '/assets/audio/la_pluie_de_commandes_b.mp3',
+  pierre_neon: '/assets/audio/la_pierre_et_le_neon_b.mp3',
+  fantome_bsod: '/assets/audio/le_fantome_bsod_b.mp3',
+  double_credit: '/assets/audio/double_credit_b.mp3',
+  neon_boot: '/assets/audio/neon_boot_sequence_b.mp3',
+};
+
+export type MusicVariant = 'a' | 'b' | 'alternate';
 
 /**
  * Moteur Audio Arcade 16-bit Web Audio API (CPS-1 / Street Fighter II)
@@ -13,10 +57,13 @@ class ArcadeSoundEngine {
   public sfxEnabled = true;
   public musicVolume = 0.45;
   public sfxVolume = 0.75;
+  public musicVariant: MusicVariant = 'alternate';
+  private variantFlip = false;
 
   private currentTrack: MusicTrack = 'none';
   private musicTimer: number | null = null;
   private step = 0;
+  private mp3El: HTMLAudioElement | null = null; // piste MP3 en cours (une seule à la fois)
 
   private ensureContext(): AudioContext | null {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -35,6 +82,7 @@ class ArcadeSoundEngine {
 
   public unlock() {
     this.ensureContext();
+    this.applyMp3State();
   }
 
   public configure(opts: {
@@ -42,25 +90,63 @@ class ArcadeSoundEngine {
     sfxEnabled: boolean;
     musicVolume: number;
     sfxVolume: number;
+    musicVariant?: MusicVariant;
   }) {
     this.musicEnabled = opts.musicEnabled;
     this.sfxEnabled = opts.sfxEnabled;
     this.musicVolume = opts.musicVolume;
     this.sfxVolume = opts.sfxVolume;
+    if (opts.musicVariant) this.musicVariant = opts.musicVariant;
+    this.applyMp3State();
     if (!this.musicEnabled) {
       this.stopMusicLoop();
-    } else if (this.currentTrack !== 'none' && this.musicTimer === null) {
+    } else if (this.currentTrack !== 'none' && !MP3_TRACKS[this.currentTrack] && this.musicTimer === null) {
       this.startMusicLoop();
     }
   }
 
   public setMusicTrack(track: MusicTrack) {
     if (this.currentTrack === track && this.musicTimer !== null) return;
+    if (this.currentTrack === track && this.mp3El) return;
+    if (this.currentTrack !== track) this.variantFlip = !this.variantFlip; // 'alternate' : A puis B à chaque morceau
     this.currentTrack = track;
     this.step = 0;
     this.stopMusicLoop();
-    if (track !== 'none' && this.musicEnabled) {
+    this.applyMp3State();
+    if (track !== 'none' && this.musicEnabled && !MP3_TRACKS[track]) {
       this.startMusicLoop();
+    }
+  }
+
+  /** Joue/arrête la piste MP3 associée au morceau courant (repli synth si absente).
+   *  Son coupé -> src vidée : aucun téléchargement tant que le volume/mute est off. */
+  private applyMp3State() {
+    const base = MP3_TRACKS[this.currentTrack];
+    const src =
+      base && this.musicVariant !== 'a'
+        ? (this.musicVariant === 'b' ? MP3_TRACKS_B[this.currentTrack] : this.variantFlip ? MP3_TRACKS_B[this.currentTrack] : base) ?? base
+        : base;
+    const want = !!src && this.musicEnabled && this.currentTrack !== 'none' && typeof window !== 'undefined';
+    if (!want) {
+      this.stopMp3();
+      return;
+    }
+    if (!this.mp3El) {
+      this.mp3El = new Audio();
+      this.mp3El.loop = true;
+      this.mp3El.preload = 'auto';
+    }
+    if (this.mp3El.src !== new URL(src, window.location.origin).href) {
+      this.mp3El.src = src;
+    }
+    this.mp3El.volume = Math.max(0, Math.min(1, this.musicVolume));
+    this.mp3El.play().catch(() => { /* autoplay bloqué : reprise au prochain unlock() */ });
+  }
+
+  private stopMp3() {
+    if (this.mp3El) {
+      this.mp3El.pause();
+      this.mp3El.src = '';
     }
   }
 
@@ -79,6 +165,9 @@ class ArcadeSoundEngine {
       battle: 152,
       turbo_battle: 174,
       boss: 164,
+      lounge: 118, // repli synth si le MP3 n'est pas dispo
+      boot: 100, cafe: 96, bugs: 110, pluie: 140,
+      pierre_neon: 122, fantome_bsod: 150, double_credit: 128, neon_boot: 120,
     };
     const bpm = bpmMap[this.currentTrack];
     const stepMs = Math.round((60000 / bpm) / 4); // 16th notes

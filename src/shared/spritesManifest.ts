@@ -68,3 +68,30 @@ export function tagFrames(m: SpriteManifest, tag: string): SpriteFrame[] {
   if (!t) return [];
   return m.frames.slice(t.from, t.to + 1);
 }
+
+/**
+ * Frame à afficher pour un avatar du monde (pur, testable) — H3.
+ * Assis (`facing` renseigné) : **une seule pose fixe par orientation**, choisie visuellement
+ * (1ʳᵉ case du tag `sit_left`/`sit_right`) — aucune dépendance au temps, aucune animation.
+ * Debout : marche = cycle des frames de la direction (~8 img/s) ; repos = 1ʳᵉ frame.
+ */
+export function worldAvatarFrame(
+  m: SpriteManifest,
+  opts: { dir: 'up' | 'down' | 'left' | 'right'; anim: string; facing?: 'left' | 'right'; now: number }
+): number {
+  if (opts.facing) {
+    const t = m.tags[opts.facing === 'left' ? 'sit_left' : 'sit_right'];
+    return t ? t.from : 0;
+  }
+  // état borne arcade (type/cheer) : gestes de jeu si la planche les fournit, selon l'orientation
+  if (opts.anim === 'type' || opts.anim === 'cheer') {
+    const side = opts.dir === 'left' ? 'arcade_left' : 'arcade_right';
+    const ta = m.tags[side];
+    if (ta) return ta.from + (Math.floor(opts.now / 120) % Math.max(1, ta.to - ta.from + 1));
+  }
+  const t = m.tags[opts.dir];
+  const from = t?.from ?? 0;
+  const n = t ? t.to - t.from + 1 : 1;
+  const moving = opts.anim === 'walk' || opts.anim === 'run';
+  return moving ? from + (Math.floor(opts.now / 120) % Math.max(1, n)) : m.tags['idle_' + opts.dir]?.from ?? from;
+}

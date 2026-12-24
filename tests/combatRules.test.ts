@@ -70,6 +70,21 @@ describe('applyTyping — les jabs', () => {
     expect(s.p2.hp).toBe(before);
   });
 
+  it('le live prompt garde son espace final, sans changer un seul coup', () => {
+    const spaced = newBattle();
+    const trimmed = newBattle();
+    for (const text of ['ls ', 'ls -la ', 'ls -la | ', 'ls -la | grep ', 'ls -la | grep  ', '   ', ' ']) {
+      const a = applyTyping(spaced, 'p1', text, T0);
+      const b = applyTyping(trimmed, 'p1', text.trim(), T0);
+      expect(spaced.p1.prompt).toBe(text);
+      expect(a.events).toEqual(b.events);
+      expect(spaced.p2.hp).toBe(trimmed.p2.hp);
+      expect(spaced.lastTokCount).toEqual(trimmed.lastTokCount);
+    }
+    applyTyping(spaced, 'p1', `ls\n${'x'.repeat(200)}`, T0);
+    expect(spaced.p1.prompt).toBe(`ls${'x'.repeat(118)}`); // toujours nettoyé et tronqué
+  });
+
   it('le live prompt est mis à jour', () => {
     let s = newBattle();
     s = applyTyping(s, 'p1', 'sudo apt', T0).state;
@@ -210,6 +225,19 @@ describe('tick — chrono et rounds', () => {
     expect(r.state.phase).toBe('ROUND_END');
     expect(r.state.p1.rounds).toBe(1);
     expect(r.events.some((e) => e.k === 'round' && e.winner === 'p1' && e.reason === 'TIME')).toBe(true);
+  });
+
+  it('au chrono, des PV maximums différents se comparent en proportion', () => {
+    const finish = (p1Hp: number, p2Hp: number) => {
+      const s = createBattle({ fighterId: 'linus', shell: 'linux' }, { fighterId: 'gates', shell: 'windows' }, { now: T0 });
+      s.p2.maxHp = 182;
+      s.p1.hp = p1Hp;
+      s.p2.hp = p2Hp;
+      return tick(s, T0 + BATTLE.ROUND_TIME_SEC * 1000 + 1).events.find((e) => e.k === 'round');
+    };
+    expect(finish(140, 182)).toMatchObject({ winner: 'draw' });
+    expect(finish(130, 140)).toMatchObject({ winner: 'p1' }); // 93 % contre 77 %
+    expect(finish(70, 100)).toMatchObject({ winner: 'p2' }); // 50 % contre 55 %
   });
 
   it('égalité au chrono = round nul (draw), personne ne marque', () => {

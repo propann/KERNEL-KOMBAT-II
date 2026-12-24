@@ -1,21 +1,20 @@
 // Écran d'accueil : Créer un compte et jouer / Se connecter / Installer le jeu / Solo rapide.
 import React, { useEffect, useState } from 'react';
-import { FIGHTERS } from '../shared/fighters';
 import { SCREEN_IMAGES } from '../data/screens';
-import { FighterPortrait } from './FighterPortrait';
 import type { LocalProfile } from '../client/profile';
 import { installState, onInstallStateChange, promptInstall, type InstallState } from '../client/pwa';
 
 interface HomeScreenProps {
   profile: LocalProfile | null;
   onPlaySolo: () => void;
-  onCreate: () => void;
   /** Connexion / inscription -> salon en ligne (?mode=world après auth). */
   onAccount: () => void;
+  onTraining?: () => void;
+  /** Ouvre les réglages (volume musique/SFX, etc.). */
+  onOpenSettings?: () => void;
 }
 
-export function HomeScreen({ profile, onPlaySolo, onCreate, onAccount }: HomeScreenProps) {
-  const fighter = profile ? FIGHTERS.find((f) => f.id === profile.fighterId) : null;
+export function HomeScreen({ profile, onPlaySolo, onAccount, onTraining, onOpenSettings }: HomeScreenProps) {
   const [install, setInstall] = useState<InstallState>(installState());
   const [installMsg, setInstallMsg] = useState('');
 
@@ -45,47 +44,32 @@ export function HomeScreen({ profile, onPlaySolo, onCreate, onAccount }: HomeScr
           style={{ imageRendering: 'pixelated' }}
         />
         <p className="font-['Press_Start_2P'] text-[9px] text-slate-200">SYSADMIN EDITION</p>
-        {profile && fighter && (
-          <button
-            onClick={onCreate}
-            className="flex items-center gap-3 border border-amber-400/50 bg-slate-950/70 px-4 py-2 hover:bg-slate-900"
-            title="Modifier mon combattant"
-          >
-            <FighterPortrait fighterId={profile.fighterId} size={40} />
-            <span className="font-['Press_Start_2P'] text-[10px] text-amber-300">
-              {profile.pseudo} · {fighter.name}
-            </span>
-          </button>
-        )}
       </div>
       <div className="relative flex flex-col gap-4 w-80 max-w-full">
-        <button
-          onClick={onAccount}
-          className="font-['Press_Start_2P'] text-[11px] px-6 py-5 bg-sky-500/15 border border-sky-400/60 text-sky-300 hover:bg-sky-500/30 transition-colors text-left"
-        >
-          CRÉER UN COMPTE ET JOUER
-          <span className="block mt-3 text-[8px] text-slate-300 font-sans">
-            Inscription / connexion puis salon en ligne (chat, monde, duels)
-          </span>
-        </button>
-        <button
-          onClick={onAccount}
-          className="font-['Press_Start_2P'] text-[11px] px-6 py-5 bg-sky-500/10 border border-sky-400/40 text-sky-200 hover:bg-sky-500/20 transition-colors text-left"
-        >
-          SE CONNECTER
-          <span className="block mt-3 text-[8px] text-slate-300 font-sans">
-            Compte existant — retour au salon
-          </span>
-        </button>
         <button
           onClick={onPlaySolo}
           className="font-['Press_Start_2P'] text-[11px] px-6 py-5 bg-amber-500/15 border border-amber-400/60 text-amber-300 hover:bg-amber-500/30 transition-colors text-left"
         >
           SOLO RAPIDE
           <span className="block mt-3 text-[8px] text-slate-300 font-sans">
-            Combat contre l'IA, sans compte{profile ? ` — ${profile.pseudo}` : ''}
+            Choisis ton combattant, combats l'IA — sans compte{profile ? ` — ${profile.pseudo}` : ''}
           </span>
         </button>
+        <button
+          onClick={onAccount}
+          className="font-['Press_Start_2P'] text-[11px] px-6 py-5 bg-sky-500/15 border border-sky-400/60 text-sky-300 hover:bg-sky-500/30 transition-colors text-left"
+        >
+          JOUER EN LIGNE
+          <span className="block mt-3 text-[8px] text-slate-300 font-sans">
+            Créer un compte ou se connecter — arrivée au Root Café, bornes de duel à deux
+          </span>
+        </button>
+        {onTraining && (
+          <button type="button" onClick={onTraining} className="border border-violet-400/60 bg-violet-500/15 px-6 py-3 text-left text-sm text-violet-200 hover:bg-violet-500/25">
+            Atelier de commandes
+            <span className="mt-1 block text-xs text-slate-300">TSSR et sécurité défensive, sans compte</span>
+          </button>
+        )}
         <button
           onClick={handleInstall}
           className="font-['Press_Start_2P'] text-[11px] px-6 py-5 bg-emerald-500/15 border border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/30 transition-colors text-left"
@@ -102,18 +86,21 @@ export function HomeScreen({ profile, onPlaySolo, onCreate, onAccount }: HomeScr
             {installMsg}
           </p>
         )}
-        {!profile && (
+      </div>
+      <footer className="relative pb-4 text-sm text-slate-400 flex items-center gap-4">
+        {onOpenSettings && (
           <button
-            onClick={onCreate}
-            className="font-['Press_Start_2P'] text-[10px] px-6 py-4 bg-slate-800/60 border border-slate-600 text-slate-300 hover:bg-slate-700/60 transition-colors text-left"
+            type="button"
+            onClick={onOpenSettings}
+            className="font-['Press_Start_2P'] text-[8px] px-3 py-2 bg-slate-800/80 border border-slate-600 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
           >
-            CRÉER MON COMBATTANT
-            <span className="block mt-2 text-[8px] text-slate-400 font-sans">
-              Pseudo + perso sauvegardé localement pour le solo
-            </span>
+            RÉGLAGES
           </button>
         )}
-      </div>
+        <a href="/mentions-legales.html" className="underline underline-offset-4 hover:text-slate-100">
+          Mentions légales
+        </a>
+      </footer>
     </div>
   );
 }

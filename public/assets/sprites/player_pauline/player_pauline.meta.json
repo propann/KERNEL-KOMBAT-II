@@ -1,0 +1,9 @@
+{
+  "perso": "pauline",
+  "sources": {
+    "marche_et_repos": "rpg_pauline (bibliothèque V2)",
+    "assise": "pauline-assis-debout.png",
+    "arcade": "pauline-arcade-v02.png"
+  },
+  "note": "Échelle uniforme, pieds au bas de la case ; assise fixe, mobilier dessiné à part."
+}

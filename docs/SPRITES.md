@@ -173,7 +173,23 @@ Trois animations par perso qui ne se ressemblent pas d'un perso à l'autre :
 | **arch** | tombe du plafond en position ninja, pancarte « btw » | **PACMAN -SYU SLASH!** : traversée éclair avec traînée de Pac-Man jaunes | rengaine son sabre, texte « I use Arch, btw » |
 | **debian** | en lévitation, méditation, la spirale rouge tourne derrière | **APT ZEN SPIRAL!** : la spirale grandit et aspire l'adversaire | méditation, se soigne (petits « +HP ») |
 | **ballmer** | court depuis le bord de l'écran en criant, en sueur | **DEVELOPERS ROAR!** : saute, rugit, onde de choc sonore avec lettres « DEVELOPERS » | danse de la chaise, sueur qui gicle |
-| **clippy** | sort d'une page de document qui se déchire, yeux qui clignent | **PAPERCLIP SHRED!** : se déplie en mécha à lames, tourbillon de trombones | bulle « Il semble que vous ayez gagné ! » |
+| **clippy** | sort d'une page de document qui se déchire, yeux qui clignent |
+
+### Stallman — GNU Prophet (branche `tache/H2H3-stallman`)
+- Sources (recup 2026-12-15, fond violet) : `Sprites chibi GNU en pixel art 6×6-11` (stallman_world : 4 directions + 2 rangées assis), `Planche de sprites 16-bit du prophète GNU-5` (stall_b : idle/hit), `Spritesheet du mage GNU en action-2` (stall_c : attaques/runes/shout), `Mage GNU en spritesheet pixel art-4` (stall_d : bouclier disque/impact/KO), `Fiche modèle du sage GNU-1` + `Planche de sprites chibi de Stallman-14` + `Avatar GNU chibi` + `Douze portraits GNU Prophet` (comparaison). `chars/stallman.jpg` + `sprites/stallman.png` = secours.
+- Intégré : `stallman_atlas` 128 px (7 poses) + `stallman_world` (4 directions + assise fixe par côté). Vérifié clair/sombre.
+- Rien de manquant côté poses pour Stallman.
+
+### Linus — Kernel Rage (branche `tache/H2H3-linus`)
+- Sources (recup 2026-12-15, fond violet, identifiées par nom/empreinte) : `Planche_arcade_6×6_d’un_combattant_rageur-7` (linus_a), `Planche_de_sprites_chibi_24_poses_pixel_art-12` (linus_c, 4 directions), `Planche_sprite_chibi_de_Linus,_24_poses-9` (linus_d, assis/victoire), `Planche_de_sprites_Linus,_six_attaques_rétro-3` (linus_e), `Planche_modèle_de_Kernel_Rage-1` (référence), `Linus,_spritesheet_d’arcade_16_bits-5`, `Planche_du_combattant_rétro_au_clavier_flottant-2` (comparaison). Portrait `chars/linus.jpg` + ancien `sprites/linus.png` = secours uniquement.
+- Intégré : atlas arène 128 px `linus_atlas` + monde `linus_world` (4 directions réelles + assise fixe par côté). Vérifié sur fond clair et sombre.
+- Dessin restant : aucune pose manquante bloquante pour Linus (repli utilisé : assis = pose accroupie chibi).
+
+### Clippy (pilote H2/H3, branche `tache/H2H3-clippy`)
+- Sources : planche 6×6 `2026-12-15_exec-f147229d…` (= `clippy_anim`), planche 24 poses `2026-12-15_exec-933a7bd6…` (grille irrégulière, non découpée), portrait `chars/clippy.jpg`.
+- Intégré : atlas arène 128 px `clippy_atlas` (idle r0, jab/attack r2-r3, shield r4c0-c1, hit r4c4, ko r4c2-c3, victory r4c5) + monde `clippy_world` (4 directions = r0, assis = r4c2/r4c3).
+- **Fait (planches violettes du 15/12)** : vraies poses 4 directions salon (clippy_b r0-r3) et assise fixe par côté (clippy_d r3c3/r3c4, enroulé). - **Dessin encore souhaité** : pose assise « sur chaise » dédiée par côté (le repli actuel = trombone enroulé au sol). Planche 24 poses `exec-933a7bd6` à redécouper proprement (garde bras croisés r3c0, pointé avec étincelle r2c2, recul r4, victoire poings levés) si on veut les réutiliser en arène.
+ **PAPERCLIP SHRED!** : se déplie en mécha à lames, tourbillon de trombones | bulle « Il semble que vous ayez gagné ! » |
 | **bsod** | l'écran entier devient bleu, il se « recompose » pixel par pixel | **CRITICAL CRASH!** : l'arène devient écran bleu, code d'erreur géant qui écrase | smiley `:(` devient `:)` |
 | **explorer** | apparaît en chargement lent : sablier, barre bloquée à 99 % | **HOURGLASS STUN!** : sablier géant qui fige l'adversaire, puis coup de bouclier « e » | brandit le bouclier, popup « Page chargée » |
 | **cortana** | hologramme qui se matérialise depuis un anneau de lumière | **TELEMETRY LASER!** : drones de données qui scannent puis tirent un rayon plasma | anneau qui pulse, « Analyse terminée » |
@@ -257,14 +273,14 @@ Case 48 × 64, perso visible ~32 × 48 (1 tuile de large, 1,5 de haut).
 | `walk_down`, `walk_up`, `walk_left`, `walk_right` | 6 chacune = 24 |
 | `run_down`, `run_up`, `run_left`, `run_right` | 6 chacune = 24 |
 | `idle_down`, `idle_up`, `idle_left`, `idle_right` | 4 chacune = 16 |
-| `sit_left`, `sit_right` (assis à la table) | 2 chacune = 4 |
-| `type_left`, `type_right` (tape au clavier en combat) | 4 chacune = 8 |
+| `sit_left`, `sit_right` (assis à la table) | 1 pose fixe par orientation = 2 |
 | `cheer` (spectateur qui applaudit) | 6 |
 | `emote_wave`, `emote_rage`, `emote_laugh`, `emote_gg` | 6 chacune = 24 |
 | `enter` (sort de l'ascenseur / arrive par une porte) | 6 |
-| `win_pose` / `lose_pose` (après un combat, sur le siège) | 6 + 4 |
 
-**Par perso : 122 frames. Pour 12 : 1 464 frames.** La couleur du joueur reste visible par un
+Pour le pilote Tux, partir des planches du mage violet déjà disponibles et compléter les poses assises seulement si nécessaire. Livrer le personnage seul, sur fond transparent, sans chaise ni table intégrées. Aligner le point d’appui sur l’assise côté gauche et côté droit. Pas de boucle, de pose de frappe au clavier, de victoire ou de défaite animée sur le siège, ni de transition dessinée assis/debout.
+
+**Par perso : 102 frames. Pour 12 : 1 224 frames.** La couleur du joueur reste visible par un
 élément recoloré en code (écharpe, badge) + l'étiquette de pseudo.
 
 ### 7.2 PNJ (personnages non joueurs)
@@ -369,6 +385,16 @@ clignotent) et `toit_du_campus` (boss final, nuit, orage). **Total : 6 décors.*
 
 ## 11. Récapitulatif
 
+### Règle de renouvellement des graphismes
+
+Les planches à fond violet réalisées pour KERNEL KOMBAT II sont la source de référence pour tous les lots graphiques : personnages (combat et salon), portraits, effets, PNJ, salles, arènes et interface. Traiter les remplacements par personnage ou famille de visuels, pas par échange global de fichiers. Si aucun équivalent violet ne couvre le même usage, conserver le visuel en place et noter précisément le dessin manquant. Ne pas supprimer les anciens visuels de secours avant la validation des remplaçants.
+
+- Récupérer et dédupliquer les nouvelles planches avant de découper. Conserver les originaux intacts dans le stock de sources ; ranger les nouveaux imports hors de `public/` (par exemple `assets-src/planches-violettes/AAAA-MM-JJ/`). Dans le suivi du lot, noter le fichier source, son empreinte, le visuel remplacé et les éléments manquants.
+- Sur les sprites et les éléments isolés, détourer uniquement l'aplat violet de fond : préserver le violet du sujet, ses contours et les effets voulus. Vérifier le résultat sur fond clair et sombre. Ne pas détourer automatiquement les décors ou écrans pleins où le violet fait partie du dessin.
+- Servir uniquement les exports utilisés par le jeu, avec leur atlas et manifeste quand il y en a. Vérifier ancrage, sens, animation et passage en jeu avant chaque remplacement. Dans le salon, l'assise reste fixe : une image par côté, chaise séparée.
+- Ne pas modifier le gameplay, la branche `deploy/coolify` ou la production dans un lot graphique.
+
+
 | Bloc | Frames / images |
 |---|---|
 | Intro du jeu (§ 2) | ~150 + 3 panoramas + police |
@@ -376,7 +402,7 @@ clignotent) et `toit_du_campus` (boss final, nuit, orage). **Total : 6 décors.*
 | Combattants, animations uniques (§ 4) + boss | ~890 + 45 |
 | Effets communs + effets de super (§ 5) | ~150 + 240 |
 | Portraits (§ 6) | 264 |
-| Monde : 12 avatars + PNJ + tuiles + objets (§ 7) | 1 464 + ~100 + ~900 + ~180 |
+| Monde : 12 avatars + PNJ + tuiles + objets (§ 7) | 1 224 + ~100 + ~900 + ~180 |
 | Décors de combat (§ 8) | 6 décors en couches + ~150 frames d'animation |
 | Interface (§ 9) | ~220 |
 | Écrans (§ 10) | ~30 illustrations |
@@ -455,6 +481,8 @@ toutes les tailles). Prompts : `PROMPTS.md` § 9.
 
 ## 12. Branchement dans le code
 
+Pour le mobilier de profil du Root Café, voir [le gabarit et les orientations](DESSINS-RESTANTS-MONDE.md#root-café--planche-des-murs-gauche-et-droit) et [l’index des cases](../assets-src/planches-violettes/2026-12-19/root-cafe/INDEX.json). Les sources RGBA suivent le gabarit du mobilier du salon, avec une ancre bas-centre à (128,236) et un point de fixation distinct pour les accessoires suspendus.
+
 1. Export Aseprite : PNG + JSON (tags = noms de la colonne « Tag »).
 2. Remplacer `tools/bake_fighter_sprites.py` par un script qui lit les JSON d'Aseprite et génère
    `src/data/fighterSprites.ts` (fin du détourage et de la détection de grille).
@@ -466,3 +494,6 @@ toutes les tailles). Prompts : `PROMPTS.md` § 9.
 5. Nouveau composant `IntroSequence.tsx` affiché avant `ModeSelect` dans `App.tsx`
    (passable par une touche, mémorisée « déjà vue » pour ne pas la rejouer à chaque fois).
 6. Si un tag manque pour un perso, retomber sur `idle` / `attack` → on peut livrer perso par perso.
+
+### Avatars de salon des joueurs (16/12, branche `tache/avatars-joueurs-salon`)
+Catalogue `src/shared/playerAvatars.ts` : `chibi` (défaut, `avatar_chibi`), `nino`, `sana`, `mika`, `enzo`, `yann_loic`, `arcade` (joueur d'arcade générique). Feuilles monde `player_<id>` 6×7 @256×352 (down/up/left/right 6f, sit_left/sit_right 1f, arcade_left/right 6f) + portraits `player_<id>_portrait` (4×2 @384×512, tag `portrait`). Sources : `assets-src/planches-violettes/2026-12-16/joueurs/` (voir `tools/joueurs_16dec_sources.json`). Générateur : `tools/make_player_avatars_16dec.py`.

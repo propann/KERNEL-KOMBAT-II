@@ -1,6 +1,7 @@
 // État partagé du salon v1 : connexions, joueurs, chat, sièges.
 import { WebSocket } from 'ws';
 import type { ChatMessage, LobbyPlayer } from '../../src/types/multiplayer.ts';
+import { viewFor } from '../moderation/service.ts';
 
 export const ROOM_W = 640;
 export const ROOM_H = 400;
@@ -39,16 +40,21 @@ export function addChatMessage(msg: ChatMessage): void {
   chatHistory = [...chatHistory.slice(-49), msg];
 }
 
+/** Compte supprimé : retire ses messages et les avis du salon qui citent son pseudo. */
+export function forgetChat(userId: string, username: string): void {
+  chatHistory = chatHistory.filter((m) => m.userId !== userId && !(m.isSystem && m.text.split(/[^\w-]+/).includes(username)));
+}
+
 export function getChatHistory(): ChatMessage[] {
   return chatHistory;
 }
 
 export function broadcast(event: string, data: unknown) {
   const payload = JSON.stringify({ event, data });
-  for (const ws of clients.keys()) {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(payload);
-    }
+  for (const [ws, client] of clients) {
+    if (ws.readyState !== WebSocket.OPEN) continue;
+    const view = viewFor(client.userId, event, data); // sans les messages des joueurs ignorés
+    if (view !== undefined) ws.send(view === data ? payload : JSON.stringify({ event, data: view }));
   }
 }
 

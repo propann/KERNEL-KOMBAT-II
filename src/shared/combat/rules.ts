@@ -18,6 +18,7 @@ export interface BattleFighterState {
   shield: number;
   rounds: number;
   prompt: string; // frappe en cours (live prompt)
+  boss?: boolean; // version boss du perso (mode Arcade), transmise au parser
 }
 
 export interface BattleOptions {
@@ -75,10 +76,15 @@ export interface RulesResult {
 export interface BattleFighterInit {
   fighterId: FighterId;
   shell: ShellPack;
+  boss?: boolean;
+}
+
+function stripControl(text: string): string {
+  return text.replace(/[\x00-\x1F\x7F]/g, '');
 }
 
 function sanitize(text: string, maxLen: number): string {
-  return text.replace(/[\x00-\x1F\x7F]/g, '').trim().slice(0, maxLen);
+  return stripControl(text).trim().slice(0, maxLen);
 }
 
 function makeFighter(init: BattleFighterInit, baseHp: number): BattleFighterState {
@@ -93,6 +99,7 @@ function makeFighter(init: BattleFighterInit, baseHp: number): BattleFighterStat
     shield: 0,
     rounds: 0,
     prompt: '',
+    ...(init.boss ? { boss: true } : {}),
   };
 }
 
@@ -139,7 +146,8 @@ export function applyTyping(state: BattleState, side: Side, text: string, now: n
   const actor = state[side];
   const defender = state[other(side)];
   const clean = sanitize(text, BATTLE.MAX_TYPING_LEN);
-  actor.prompt = clean;
+  // les espaces restent dans la saisie affichée et restaurée ; l'analyse ne lit que `clean`
+  actor.prompt = stripControl(text).slice(0, BATTLE.MAX_TYPING_LEN);
 
   const prev = previewCommand(clean, actor.fighterId, actor.shell);
   const validToks = prev?.valid ? prev.tokens.filter((t) => t.points > 0).length : 0;
@@ -154,6 +162,25 @@ export function applyTyping(state: BattleState, side: Side, text: string, now: n
       defender.hp = Math.max(BATTLE.JAB_MIN_HP, defender.hp - chip);
       events.push({ k: 'jab', side, dmg: chip, tokens: prev.totalTokens, domain: prev.domain, os: prev.os });
     }
+  }
+
+  return { state, events };
+}
+
+/**
+ * Lot A — frappe en direct (duel local 2P, groupes de touches) : un coup de poing simple,
+ * même rules que le jab de saisie (chip dégâts, jamais K.O., bloqué par la surchauffe).
+ */
+export function applyDirectHit(state: BattleState, side: Side, now: number): RulesResult {
+  const events: BattleEvent[] = [];
+  if (state.phase !== 'FIGHT') return { state, events };
+
+  const actor = state[side];
+  const defender = state[other(side)];
+  if (actor.overheatUntil <= now) {
+    const chip = actor.fighterId === 'ballmer' ? BATTLE.JAB_DMG_BALLMER : BATTLE.JAB_DMG;
+    defender.hp = Math.max(BATTLE.JAB_MIN_HP, defender.hp - chip);
+    events.push({ k: 'jab', side, dmg: chip, tokens: 0, domain: 'system', os: actor.shell === 'windows' || actor.shell === 'windows_turbo' ? 'windows' : 'linux' });
   }
 
   return { state, events };
@@ -191,6 +218,7 @@ export function applyExecute(
     recentCommands: state.lastCmds[side],
     lastCommandOs: state.lastOs[side],
     superFull: actor.super >= BATTLE.SUPER_THRESHOLD,
+    ...(actor.boss ? { boss: true } : {}),
   });
 
   if (!parsed.valid) {
@@ -274,6 +302,31 @@ function endRound(state: BattleState, winner: Winner, reason: 'KO' | 'TIME', now
   events.push({ k: 'round', winner, reason });
 }
 
+/** Gagnant du match si la manche terminée est décisive, sinon null (il reste une manche à jouer). */
+function matchOutcome(state: BattleState): Winner | null {
+  if (state.p1.rounds >= state.opts.roundsToWin) return 'p1';
+  if (state.p2.rounds >= state.opts.roundsToWin) return 'p2';
+  return state.round >= state.opts.maxRounds ? 'draw' : null;
+}
+
+/** Vrai dès la fin de la manche décisive : le résultat est acquis, même avant l'événement 'match'. */
+export function isMatchDecided(state: BattleState): boolean {
+  return state.phase === 'MATCH_OVER' || (state.phase === 'ROUND_END' && matchOutcome(state) !== null);
+}
+
+/**
+ * Reprise après une pause : décale les échéances absolues de la durée de pause
+ * (chrono du round, fin de round, surchauffes encore actives au moment de la pause).
+ */
+export function resumeAfterPause(state: BattleState, pausedAt: number, now: number): void {
+  const pausedMs = Math.max(0, now - pausedAt);
+  state.roundStartedAt += pausedMs;
+  if (state.roundEndsAt > 0) state.roundEndsAt += pausedMs;
+  for (const fighter of [state.p1, state.p2]) {
+    if (fighter.overheatUntil > pausedAt) fighter.overheatUntil += pausedMs;
+  }
+}
+
 /**
  * Fait avancer le temps : chrono du round, transitions ROUND_END → FIGHT / MATCH_OVER.
  * Appelé régulièrement par l'appelant (serveur : 1 Hz, solo : requestAnimationFrame).
@@ -285,19 +338,18 @@ export function tick(state: BattleState, now: number): RulesResult {
     const elapsed = Math.floor((now - state.roundStartedAt) / 1000);
     const remaining = state.opts.roundTimeSec - elapsed;
     if (remaining <= 0) {
-      const winner: Winner =
-        state.p1.hp === state.p2.hp ? 'draw' : state.p1.hp > state.p2.hp ? 'p1' : 'p2';
+      // Part de vie restante, en produits croisés : identique aux PV bruts quand les maximums sont égaux.
+      const p1Share = state.p1.hp * state.p2.maxHp;
+      const p2Share = state.p2.hp * state.p1.maxHp;
+      const winner: Winner = p1Share === p2Share ? 'draw' : p1Share > p2Share ? 'p1' : 'p2';
       state.timerSec = 0;
       endRound(state, winner, 'TIME', now, events);
     } else {
       state.timerSec = remaining;
     }
   } else if (state.phase === 'ROUND_END' && now >= state.roundEndsAt) {
-    const p1Won = state.p1.rounds >= state.opts.roundsToWin;
-    const p2Won = state.p2.rounds >= state.opts.roundsToWin;
-    const maxRounds = state.round >= state.opts.maxRounds;
-    if (p1Won || p2Won || maxRounds) {
-      const winner: Winner = p1Won ? 'p1' : p2Won ? 'p2' : 'draw';
+    const winner = matchOutcome(state);
+    if (winner !== null) {
       state.phase = 'MATCH_OVER';
       state.winnerSide = winner;
       state.banner = winner === 'draw' ? 'MATCH NUL !' : `VICTOIRE : ${winner.toUpperCase()} !`;
