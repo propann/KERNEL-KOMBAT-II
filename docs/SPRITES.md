@@ -48,9 +48,9 @@ la fiche du perso n'est pas validée.**
 | Règle | Combat | Salon |
 |---|---|---|
 | Format | PNG transparent, jamais JPG | idem |
-| Case | **128 × 128 px** | **48 × 64 px** |
-| Taille du perso | 80-88 px debout (boss Gates 100 px) | 40-48 px (style chibi, grosse tête) |
-| Ancrage | pieds à **y = 120**, centre du corps **x = 64** | pieds à y = 60, centre x = 24 |
+| Case | **352 × 192 px** (corps à gauche, place pour les effets devant) | **48 × 64 px** |
+| Taille du perso | ~150 px debout, **la même dans toutes les poses** | 40-48 px (style chibi, grosse tête) |
+| Ancrage | pieds à **y = 184**, centre du corps **x = 128** | pieds à y = 60, centre x = 24 |
 | Sens | regarde **à droite** (le jeu fait le miroir) | 4 directions dessinées |
 | Grille | 1 rangée = 1 animation, cases collées, aucune marge, aucun texte | idem |
 | Palette | 32 couleurs max par perso, contour sombre 1 px, pas d'anti-aliasing | idem |
@@ -58,8 +58,10 @@ la fiche du perso n'est pas validée.**
 | Vitesse | 10 images/s pour les coups, 6-8 pour les boucles (noter la durée de chaque frame dans Aseprite) | 8 images/s |
 | Logiciel | Aseprite (export PNG + JSON avec tags) ; LibreSprite/Piskel possibles | idem |
 
-Passer de 96 à 128 px laisse la place aux bras tendus, armes, capes et au boss sans couper l'image
-(une ligne à changer dans le moteur : `SPRITE_FRAME`).
+Les 12 planches d'arène sont fabriquées par `python tools/build_fighter_poses.py` : la table `POSES` dit
+quelle image va dans quelle pose. Pour voir les numéros disponibles :
+`python tools/poses_planche.py linus_a --apercu dossier`. La taille à l'écran se règle avec `FIGHTER_SCALE`
+dans `src/engine/fighterAtlas.ts`.
 
 Nommage : `public/assets/<dossier>/<perso>_<élément>.png` + `.json`.
 Persos : `linus`, `tux`, `stallman`, `redhat`, `arch`, `debian`, `ballmer`, `clippy`, `bsod`,

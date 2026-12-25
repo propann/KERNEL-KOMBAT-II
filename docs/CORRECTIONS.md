@@ -109,8 +109,14 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
 - [x] 🟠 **Joueurs et mobilier sans échelle commune** : un distributeur mesurait 23 px au hall et 57 px au café, un cristal
   195 px au temple, pour un joueur de 55 px. 👉 référence unique de 70 px, `tools/echelle_monde.py` (25/12/2026).
 - [ ] 🟡 **Mobilier traversable hors du Root Café** : seules les salles en `furnitureCollision: precise` ont des meubles solides.
-- [ ] 🟠 **Combattants trop petits dans l'arène** (~70 px sur un écran de 900) : à revoir avec le
-  passage aux cases de 128 px (`SPRITES.md` § 1).
+- [x] 🟠 **Combattants trop petits dans l'arène** : un corps debout occupe maintenant ~70 % de la scène,
+  à taille constante dans toutes les poses. 👉 `tools/build_fighter_poses.py`, `src/engine/fighterAtlas.ts` (25/12/2026).
+- [x] 🔴 **Mauvaise pose affichée, parfois coupée en deux** : l'ancien outil numérotait les images sans compter
+  les cases vides, et découpait les planches avec une grille régulière qu'elles ne suivent pas.
+  👉 personnages retrouvés entiers par `tools/poses_planche.py` (25/12/2026).
+- [ ] 🟡 `root_tux_atlas` et `root_archmage_atlas` (non branchés) ont encore l'ancienne numérotation : les refaire
+  avec le nouvel outil avant de s'en servir.
+- [ ] 🟡 **Décor `redmond_cathedral.jpg` flou** : l'image ne fait que 1600 × 216 px, elle est étirée et mal cadrée.
 - [ ] 🟡 **Décors avec du texte incrusté** (« SUDO FIST », « ROUND 1 » sur les bords) : refaire
   les fonds propres, sans interface dessinée dedans.
 - [ ] 🟡 **Restes dans les sprites** : petit « 02 » à côté de Tux, texte de chargement à côté

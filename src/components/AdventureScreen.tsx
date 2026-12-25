@@ -11,6 +11,7 @@ import { loadSpriteSheet, drawSpriteFrame } from '../engine/spriteManifestLoader
 import { parseTmj, parseTsj, tileSrcRect, type ClientMap } from '../shared/world/tmj';
 import { worldAvatarFrame } from '../shared/spritesManifest';
 import { expeditionAvatarSheets } from '../shared/playerAvatars';
+import { FIGHTER_THUMB_CROP } from '../engine/fighterAtlas';
 import { FIGHTER_MANIFEST_SHEET } from '../engine/spriteSheetLoader';
 import { loadGameSettings } from '../client/settingsStorage';
 import { HealthBar } from './battle/HealthBar';
@@ -465,10 +466,10 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
           const idle = mapPose ?? sprite?.manifest.tags.idle;
           if (sprite && idle) {
             const h = o.type === 'boss' ? 64 : mapPose ? 54 : 48;
-            const w = Math.round(h * sprite.manifest.frameW / sprite.manifest.frameH);
+            const w = mapPose ? Math.round(h * sprite.manifest.frameW / sprite.manifest.frameH) : h;
             ctx.globalAlpha = defeated ? .55 : 1;
             const foot = mapPose ? Math.round(h * .95) : h;
-            drawSpriteFrame(ctx, sprite, idle.from, Math.round(o.x + (o.width - w) / 2), Math.round(o.y + o.height - foot), w, h);
+            drawSpriteFrame(ctx, sprite, idle.from, Math.round(o.x + (o.width - w) / 2), Math.round(o.y + o.height - foot), w, h, mapPose ? undefined : FIGHTER_THUMB_CROP);
             ctx.globalAlpha = 1;
           } else {
             ctx.fillStyle = defeated ? 'rgba(148,163,184,0.25)' : 'rgba(251,191,36,0.35)';

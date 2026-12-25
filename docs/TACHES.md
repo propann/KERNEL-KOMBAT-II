@@ -743,3 +743,8 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 
 - [x] Expédition : dix avatars joueurs nommés contrôlés, deux génériques conservés ; voir [le suivi des sprites RPG](SPRITES-RPG-PERSONNAGES.md).
 - [x] Recette commune salon et Expédition sur `recette/root-cafe-casting-scenario-19dec` : avatar choisi, reprise à 4/6, six défis et Gates joués depuis un compte neuf, victoire retrouvée sur un navigateur vierge. Voir [le parcours vérifié](EXPEDITION-COMBAT-ULTIME.md#recette-commune-du-19-décembre).
+
+### [x] Combattants de l'arène plus grands et poses justes (`tache/combattants-taille`, 25/12)
+- Les 12 planches refaites depuis les sources : personnages entiers, taille constante, bonne pose pour chaque action.
+- Scène dessinée en 1440 × 720 ; effets, textes, assists et rack bonus remis à la même échelle ; écart minimal à l'affichage.
+- Aucun changement de dégâts, de règles, de saisie ni d'IA. Recette visuelle en jeu à faire.

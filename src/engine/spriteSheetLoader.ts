@@ -87,7 +87,7 @@ export const FIGHTER_MANIFEST_SHEET: Partial<Record<FighterId, string>> = {
 
 const manifestSheets = new Map<FighterId, { manifest: SpriteManifest; image: HTMLImageElement }>();
 
-/** Frame d'animation d'un atlas manifeste (128 px) pour un combattant, ou null si absent. */
+/** Frame d'animation de la planche d'arène pour un combattant, ou null si absent. */
 export function getManifestAnimFrame(
   fighterId: FighterId,
   anim: SheetAnimKey,

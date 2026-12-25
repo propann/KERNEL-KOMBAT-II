@@ -1,4 +1,5 @@
 // Tests du pipeline de découpage (H1) : module pur + validation des manifestes générés sur disque.
+import { FIGHTER_FRAME_H, FIGHTER_FRAME_W } from '../src/engine/fighterAtlas';
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
@@ -70,12 +71,12 @@ describe('frameAt / tagFrames / frameCount', () => {
   });
 });
 
-describe('atlas H2 pilote tux_mage (128 px, tools/build_fighter_atlas.py)', () => {
+describe('atlas H2 pilote tux_mage (128 px, tools/build_fighter_poses.py)', () => {
   const dir = path.join(SPRITES_DIR, 'tux_mage');
   const manifest = parseManifest(JSON.parse(fs.readFileSync(path.join(dir, 'tux_mage.json'), 'utf-8')));
-  it('cases 128x128, PNG 896x896', () => {
-    expect(manifest.frameW).toBe(128);
-    expect(manifest.frameH).toBe(128);
+  it('cases de l’arène, PNG à la bonne taille', () => {
+    expect(manifest.frameW).toBe(FIGHTER_FRAME_W);
+    expect(manifest.frameH).toBe(FIGHTER_FRAME_H);
     const img = pngSize(path.join(dir, manifest.image));
     expect(img.w).toBe(manifest.frameW * manifest.cols);
     expect(img.h).toBe(manifest.frameH * manifest.rows);
@@ -87,12 +88,12 @@ describe('atlas H2 pilote tux_mage (128 px, tools/build_fighter_atlas.py)', () =
   });
 });
 
-describe('atlas H2 clippy (128 px, tools/build_fighter_atlas.py)', () => {
+describe('atlas H2 clippy (128 px, tools/build_fighter_poses.py)', () => {
   const dir = path.join(SPRITES_DIR, 'clippy_atlas');
   const manifest = parseManifest(JSON.parse(fs.readFileSync(path.join(dir, 'clippy_atlas.json'), 'utf-8')));
-  it('cases 128x128, PNG 896x896', () => {
-    expect(manifest.frameW).toBe(128);
-    expect(manifest.frameH).toBe(128);
+  it('cases de l’arène, PNG à la bonne taille', () => {
+    expect(manifest.frameW).toBe(FIGHTER_FRAME_W);
+    expect(manifest.frameH).toBe(FIGHTER_FRAME_H);
     const img = pngSize(path.join(dir, manifest.image));
     expect(img.w).toBe(manifest.frameW * manifest.cols);
     expect(img.h).toBe(manifest.frameH * manifest.rows);
@@ -130,9 +131,9 @@ describe('planche monde clippy_world (H3)', () => {
 describe('atlas H2 linus (128 px, planches violettes 15/12)', () => {
   const dir = path.join(SPRITES_DIR, 'linus_atlas');
   const manifest = parseManifest(JSON.parse(fs.readFileSync(path.join(dir, 'linus_atlas.json'), 'utf-8')));
-  it('cases 128x128, PNG 896x896, 7 poses arène', () => {
-    expect(manifest.frameW).toBe(128);
-    expect(manifest.frameH).toBe(128);
+  it('cases de l’arène, PNG à la bonne taille, 7 poses arène', () => {
+    expect(manifest.frameW).toBe(FIGHTER_FRAME_W);
+    expect(manifest.frameH).toBe(FIGHTER_FRAME_H);
     const img = pngSize(path.join(dir, manifest.image));
     expect(img.w).toBe(manifest.frameW * manifest.cols);
     expect(img.h).toBe(manifest.frameH * manifest.rows);
@@ -164,9 +165,9 @@ describe('planche monde linus_world (H3 : vraies 4 directions + assise fixe)', (
 describe('atlas H2 stallman (128 px, planches violettes 15/12)', () => {
   const dir = path.join(SPRITES_DIR, 'stallman_atlas');
   const manifest = parseManifest(JSON.parse(fs.readFileSync(path.join(dir, 'stallman_atlas.json'), 'utf-8')));
-  it('cases 128x128, PNG 896x896, 7 poses arène', () => {
-    expect(manifest.frameW).toBe(128);
-    expect(manifest.frameH).toBe(128);
+  it('cases de l’arène, PNG à la bonne taille, 7 poses arène', () => {
+    expect(manifest.frameW).toBe(FIGHTER_FRAME_W);
+    expect(manifest.frameH).toBe(FIGHTER_FRAME_H);
     const img = pngSize(path.join(dir, manifest.image));
     expect(img.w).toBe(manifest.frameW * manifest.cols);
     expect(img.h).toBe(manifest.frameH * manifest.rows);
@@ -196,9 +197,9 @@ describe('planche monde stallman_world (H3 : 4 directions + assise fixe)', () =>
 });
 
 describe('H2/H3 redhat (casting, planches violettes 15/12)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'redhat_atlas', 'redhat_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions distinctes + assise fixe par côté', () => {
@@ -431,9 +432,9 @@ describe('H2/H3 persos secrets (casting) — assets prêts, NON câblés (pas de
 });
 
 describe('H2/H3 gates (casting, planches violettes 15/12)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'gates_atlas', 'gates_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions + assise fixe par côté', () => {
@@ -450,9 +451,9 @@ describe('H2/H3 gates (casting, planches violettes 15/12)', () => {
 });
 
 describe('H2/H3 cortana (casting, planches violettes 15/12)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'cortana_atlas', 'cortana_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions + assise fixe par côté', () => {
@@ -469,9 +470,9 @@ describe('H2/H3 cortana (casting, planches violettes 15/12)', () => {
 });
 
 describe('H2/H3 explorer (casting, planches violettes 15/12)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'explorer_atlas', 'explorer_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions + assise fixe par côté', () => {
@@ -488,9 +489,9 @@ describe('H2/H3 explorer (casting, planches violettes 15/12)', () => {
 });
 
 describe('H2/H3 bsod (casting, planches violettes 15/12)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'bsod_atlas', 'bsod_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions + assise fixe par côté', () => {
@@ -507,9 +508,9 @@ describe('H2/H3 bsod (casting, planches violettes 15/12)', () => {
 });
 
 describe('H2/H3 ballmer (casting, planches violettes 15/12)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'ballmer_atlas', 'ballmer_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions + assise fixe par côté', () => {
@@ -526,9 +527,9 @@ describe('H2/H3 ballmer (casting, planches violettes 15/12)', () => {
 });
 
 describe('H2/H3 debian (casting, planches violettes 15/12)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'debian_atlas', 'debian_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions + assise fixe par côté', () => {
@@ -545,9 +546,9 @@ describe('H2/H3 debian (casting, planches violettes 15/12)', () => {
 });
 
 describe('H2/H3 arch (casting)', () => {
-  it('atlas 128 px + 7 poses', () => {
+  it('atlas d’arène + 7 poses', () => {
     const m = parseManifest(JSON.parse(fs.readFileSync(path.join(SPRITES_DIR, 'arch_atlas', 'arch_atlas.json'), 'utf-8')));
-    expect(m.frameW).toBe(128);
+    expect(m.frameW).toBe(FIGHTER_FRAME_W);
     for (const tag of ['idle', 'jab', 'attack', 'shield', 'hit', 'ko', 'victory']) expect(tagFrames(m, tag).length).toBeGreaterThan(0);
   });
   it('monde : 4 directions + assise fixe par côté', () => {

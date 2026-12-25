@@ -4,6 +4,7 @@ import { DEX_CARDS } from '../shared/commandDexCatalog';
 import { detectDexIntent, localDexReply, type DexIntent } from '../shared/dexTutor';
 import { BESTIARY, type Creature } from '../shared/bestiary';
 import { FIGHTER_MANIFEST_SHEET } from '../engine/spriteSheetLoader';
+import { FIGHTER_THUMB_CROP } from '../engine/fighterAtlas';
 import { loadSpriteSheet } from '../engine/spriteManifestLoader';
 import { tagFrames } from '../shared/spritesManifest';
 import { TRAINING_SYSTEMS } from '../shared/trainingAffinities';
@@ -26,7 +27,8 @@ function CreatureSprite({ creature, className }: { creature: Creature; className
       const idle = tagFrames(manifest, creature.artTag ?? 'idle')[0];
       if (!active || !idle) return;
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(image, idle.x, idle.y, idle.w, idle.h, 0, 0, 128, 128);
+      const [x, y, w, h] = creature.artTag ? [0, 0, idle.w, idle.h] : FIGHTER_THUMB_CROP;
+      ctx.drawImage(image, idle.x + x, idle.y + y, w, h, 0, 0, 128, 128);
     }).catch(() => { /* Le nom et le contenu de la fiche restent lisibles. */ });
     return () => { active = false; };
   }, [creature]);

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { LogOut, Volume2, VolumeX } from 'lucide-react';
 import { previewCommand } from '../shared/combat/commandParser';
 import {
+  CANVAS_DENSITY,
   CANVAS_H,
   CANVAS_W,
   GROUND_Y,
@@ -533,9 +534,9 @@ export function MinimalBattleScreen({
       {/* 100% FULL-SCREEN MULTI-LAYER PARALLAX ARENA */}
       <canvas
         ref={canvasRef}
-        width={CANVAS_W}
-        height={CANVAS_H}
-        className="pixel-canvas w-full h-full object-cover"
+        width={CANVAS_W * CANVAS_DENSITY}
+        height={CANVAS_H * CANVAS_DENSITY}
+        className="w-full h-full object-cover"
       />
 
       {/* TOP OVERLAY: P1 HEALTH BAR | CENTER TIMER | P2 HEALTH BAR */}

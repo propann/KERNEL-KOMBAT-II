@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Assemble un atlas de combattant 128x128 normalisé à partir de planches découpées
+"""ANCIEN OUTIL, remplacé par build_fighter_poses.py pour les 12 combattants : ne pas le relancer sur eux
+(numérotation des images fausse dès qu'une rangée est incomplète).
+
+Assemble un atlas de combattant 128x128 normalisé à partir de planches découpées
 par tools/cut_sprites.py (public/assets/sprites/<name>/<name>.json + sheet.png).
 
 Chaque cellule source est : détourée (alpha), recadrée sur son bbox, mise à l'échelle

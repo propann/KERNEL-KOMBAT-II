@@ -2,7 +2,7 @@
 import React from 'react';
 import { Pause, Play, RotateCcw, Shield, SlidersHorizontal, Users } from 'lucide-react';
 import { SHELL_PACK_META } from '../../shared/combat/commands/multiOsCommands';
-import { CANVAS_H, CANVAS_W } from '../../engine/pixelArtRenderer';
+import { CANVAS_DENSITY, CANVAS_H, CANVAS_W } from '../../engine/pixelArtRenderer';
 import type { FighterId, FighterProfile, GameMode, GameSettings, ParsedCommandResult, StageProfile } from '../../types/game';
 import { FighterPortrait } from '../FighterPortrait';
 import { HealthBar } from './HealthBar';
@@ -488,9 +488,9 @@ export function BattleHud(props: BattleHudProps) {
       <div className="relative bg-black border-2 border-slate-700 overflow-hidden shadow-2xl">
         <canvas
           ref={canvasRef}
-          width={CANVAS_W}
-          height={CANVAS_H}
-          className="pixel-canvas block w-full h-auto aspect-[2/1]"
+          width={CANVAS_W * CANVAS_DENSITY}
+          height={CANVAS_H * CANVAS_DENSITY}
+          className="block w-full h-auto aspect-[2/1]"
         />
         {banner && (() => {
           let sheet: 'annonces_round' | 'annonces_combat' | 'annonces_match' | null = null;
