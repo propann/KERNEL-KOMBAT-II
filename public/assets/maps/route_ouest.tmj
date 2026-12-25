@@ -2678,10 +2678,102 @@
               "value": "golem-rouille"
             }
           ]
+        },
+        {
+          "id": 15,
+          "name": "",
+          "type": "tall_grass",
+          "x": 736,
+          "y": 64,
+          "width": 224,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-ouest-herbes-1"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "spyware,cron-demon,buffer-overflow"
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "name": "",
+          "type": "tall_grass",
+          "x": 960,
+          "y": 64,
+          "width": 224,
+          "height": 128,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-ouest-herbes-2"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "spyware,cron-demon,buffer-overflow"
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "name": "",
+          "type": "tall_grass",
+          "x": 96,
+          "y": 544,
+          "width": 192,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-ouest-herbes-3"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "spyware,cron-demon,buffer-overflow"
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "name": "",
+          "type": "tall_grass",
+          "x": 320,
+          "y": 640,
+          "width": 224,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-ouest-herbes-4"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "spyware,cron-demon,buffer-overflow"
+            }
+          ]
         }
       ]
     }
   ],
-  "nextobjectid": 15,
+  "nextobjectid": 19,
   "nextlayerid": 4
 }

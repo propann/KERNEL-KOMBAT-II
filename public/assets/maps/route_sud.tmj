@@ -2860,10 +2860,102 @@
               "value": "fantome-bsod"
             }
           ]
+        },
+        {
+          "id": 21,
+          "name": "",
+          "type": "tall_grass",
+          "x": 64,
+          "y": 64,
+          "width": 192,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-sud-herbes-1"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "buffer-overflow,rootkit-stealth,fork-bomb"
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "name": "",
+          "type": "tall_grass",
+          "x": 256,
+          "y": 64,
+          "width": 192,
+          "height": 96,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-sud-herbes-2"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "buffer-overflow,rootkit-stealth,fork-bomb"
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "name": "",
+          "type": "tall_grass",
+          "x": 960,
+          "y": 544,
+          "width": 256,
+          "height": 128,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-sud-herbes-3"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "buffer-overflow,rootkit-stealth,fork-bomb"
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "name": "",
+          "type": "tall_grass",
+          "x": 1088,
+          "y": 672,
+          "width": 128,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "grassId",
+              "type": "string",
+              "value": "route-sud-herbes-4"
+            },
+            {
+              "name": "creatures",
+              "type": "string",
+              "value": "buffer-overflow,rootkit-stealth,fork-bomb"
+            }
+          ]
         }
       ]
     }
   ],
-  "nextobjectid": 21,
+  "nextobjectid": 25,
   "nextlayerid": 4
 }

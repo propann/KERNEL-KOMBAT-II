@@ -95,3 +95,8 @@ Voir **`docs/FORMAT-MONDE-PARC-2026-12-16.md`** : parc extérieur, bâtiment cen
 `food_shop` : point de comptoir, propriété texte `foodId`.
 `food_pickup` : point de ramassage, propriétés texte `foodId` et `item` (ID du catalogue dans `src/shared/world/food.ts`).
 Chaque `foodId` est unique dans le monde et ne doit pas être recyclé : il sert à mémoriser le ramassage sur le compte. Placer les points sur des cases praticables.
+
+### Hautes herbes des routes
+
+`tall_grass` : rectangle aligné sur les tuiles, propriétés texte `grassId` (unique dans le monde) et `creatures` (identifiants de `src/shared/world/tallGrass.ts`, séparés par des virgules).
+Ne jamais couvrir un chemin, une porte ni un point d'arrivée : traverser l'herbe doit rester un choix. Zones et planche des touffes : `python tools/build_tall_grass.py`.

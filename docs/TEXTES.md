@@ -201,6 +201,8 @@ Chaque perso a : une phrase d'**entrée**, trois phrases de **victoire** (une au
 | `battle.overheat` | SURCHAUFFE ! Refroidissement… |
 | `world.enter` | {pseudo} est arrivé dans le campus. |
 | `world.win_notice` | {gagnant} a battu {perdant} à la table {table} ! |
+| `grass.encounter` | {name} surgit des hautes herbes ! |
+| `grass.calm` | Rien ne bouge : les créatures te laissent souffler. Mange quelque chose pour reprendre la chasse. |
 | `net.reconnecting` | Connexion perdue… reconnexion en cours |
 | `net.protocol` | Nouvelle version du jeu disponible : recharge la page. |
 | `net.replaced` | Ton compte s'est connecté ailleurs. |

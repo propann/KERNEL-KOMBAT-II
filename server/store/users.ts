@@ -14,7 +14,7 @@ export interface StoredUser extends UserProfile {
   expedition?: import('../http/expedition.ts').ExpeditionRecord;
   food?: FoodInventory;
   gradeProgress?: import('../../src/shared/world/grades.ts').GradeProgress;
-  huntWinsAt?: Partial<Record<import('../../src/shared/world/hunt.ts').RouteMonster, number>>;
+  huntWinsAt?: Partial<Record<import('../../src/shared/world/hunt.ts').RouteMonster | import('../../src/shared/world/tallGrass.ts').WildId, number>>;
   passwordHash: string; // salt:scryptHex
   createdAt: number;
   recentTableMatches?: RecentTableMatch[];
