@@ -149,10 +149,12 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
 - [ ] 🟡 Portraits de sélection découpés dans **une seule image** (grille « SELECT YOUR FIGHTER »)
   avec des coordonnées en dur → à remplacer par 1 PNG par perso.
 
-## 5. Ouverture au public (manques relevés le 15/12)
+## 5. Ouverture au public (manques relevés le 15/12, revus le 25/12)
 
-- [ ] 🔴 **Aucune modération** : pas de signalement, pas de muet, pas de bannissement, pas de filtre.
-  👉 `MODERATION.md`, tâches I1 à I3.
+- [x] 🔴 **Aucune modération** : pas de signalement, pas de muet, pas de bannissement, pas de filtre.
+  👉 `MODERATION.md`, tâches I1 à I3. **Corrigé le 24/12**, fusionné en recette au `12c94f5` : rôles,
+  `/warn` `/mute` `/kick` `/ban` `/rename` `/reports` `/whois` `/announce` `/role`, filtres et
+  signalements. Reste la recette à deux navigateurs (I3).
 - [x] 🟠 **Pas de récupération de compte ni de suppression** : un mot de passe oublié = compte perdu ;
   impossible de supprimer son compte. 👉 `DONNEES_PERSONNELLES.md`, tâches I4 à I6.
 - [ ] 🟠 **Pas de fichier `LICENSE`** : le code est visible mais pas réutilisable légalement. 👉 décision dans `LICENCE.md`, tâche L1.

@@ -1,5 +1,6 @@
 # KERNEL KOMBAT II — image pour Coolify (HTTP statique + WebSocket /ws sur un seul port)
-FROM node:26-alpine
+# Même version que la CI (.github/workflows/ci.yml) et que .nvmrc : ce qui est testé est ce qui tourne.
+FROM node:22-alpine
 
 WORKDIR /app
 
