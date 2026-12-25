@@ -23,7 +23,7 @@ export function TrainingScreen({ affinities = NO_AFFINITY, onClose, embedded = f
   const [view, setView] = useState<'drill' | 'exercises'>('drill');
   const [mode, setMode] = useState<TrainingMode>('tssr');
   const [system, setSystem] = useState<Filter>(affinities.length ? 'affinities' : 'all');
-  const [level, setLevel] = useState<TrainingLevel | 'all'>('all');
+  const [level, setLevel] = useState<TrainingLevel | 'all'>(TRAINING_LEVELS[0]);
   const [pos, setPos] = useState(0);
   const [answer, setAnswer] = useState('');
   const [hintUsed, setHintUsed] = useState(false);
@@ -59,7 +59,7 @@ export function TrainingScreen({ affinities = NO_AFFINITY, onClose, embedded = f
           <button type="button" className={action} onClick={() => setShowDex(true)}>Ouvrir le Commande-Dex</button>
         </div>
         {view === 'drill' ? <DrillPanel affinities={affinities} /> : <>
-        <p className="text-sm text-slate-400">Tape la commande attendue. C’est une simulation : rien n’est exécuté sur ta machine ni sur un autre système.</p>
+        <p className="text-sm text-slate-400">Ici, la commande est cachée : fais d’abord un palier d’entraînement. Tape la commande attendue. C’est une simulation : rien n’est exécuté sur ta machine ni sur un autre système.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-sm">Parcours
             <select aria-label="Parcours" className={control} value={mode} onChange={(e) => { setMode(e.target.value as TrainingMode); reset(); }}>
