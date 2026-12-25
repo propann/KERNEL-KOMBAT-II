@@ -5,6 +5,10 @@ import {
   afterCard, buildDrillDeck, DRILL_FILE, DRILL_LISTS, EMPTY_QUEUE, filterDrill, isTyped, matchedLength, nextCard,
   parseDrillFile, plainTyping, type DrillCard, type DrillList,
 } from '../shared/drill';
+import {
+  currentLevel, isPathSystem, learned, levelDone, nextPathCard, parseProgress, PATH_SYSTEMS, pathCards, recordClean, type PathProgress,
+} from '../shared/drillPath';
+import { DRILL_PATH, type PathSystem } from '../data/drillPath';
 import { TRAINING_SYSTEMS, type TrainingSystem } from '../shared/trainingAffinities';
 
 type Filter = 'all' | 'affinities' | TrainingSystem;
@@ -12,6 +16,13 @@ const LIST_TEXT: Record<DrillList, string> = {
   essential: t('drill.list_essential'), all: t('drill.list_all'), git: t('drill.list_git'), containers: t('drill.list_containers'),
 };
 const control = 'min-w-0 rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100';
+const SAVE_KEY = 'kk2.drill.v1';
+function loadProgress(): PathProgress {
+  try { return parseProgress(window.localStorage.getItem(SAVE_KEY)); } catch { return {}; }
+}
+function saveProgress(progress: PathProgress) {
+  try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch { /* navigation privée : progression de la session seulement */ }
+}
 const START = { done: 0, streak: 0, best: 0, keys: 0, errors: 0, chars: 0, ms: 0 };
 
 let extraDeck: Promise<DrillCard[]> | null = null;
@@ -28,14 +39,19 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
   const [deck, setDeck] = useState(() => buildDrillDeck());
   const [offline, setOffline] = useState(false);
   const [system, setSystem] = useState<Filter>(affinities.length ? 'affinities' : 'all');
-  const [list, setList] = useState<DrillList>('essential');
+  const [list, setList] = useState<DrillList | 'path'>('path'); // on commence par les bases
   const [short, setShort] = useState(false);
-  const cards = useMemo(() => filterDrill(deck, {
+  const [progress, setProgress] = useState(loadProgress);
+  const pathSystem: PathSystem = isPathSystem(system) ? system : affinities.find(isPathSystem) ?? 'linux';
+  const [level, setLevel] = useState(() => currentLevel(progress, pathSystem));
+  const [reached, setReached] = useState('');
+  const onPath = list === 'path';
+  const cards = useMemo(() => list === 'path' ? pathCards(pathSystem, level) : filterDrill(deck, {
     systems: system === 'all' ? 'all' : system === 'affinities' ? affinities : [system], list, short,
-  }), [deck, system, affinities, list, short]);
+  }), [deck, system, affinities, list, short, pathSystem, level]);
 
   const queue = useRef(EMPTY_QUEUE);
-  const [card, setCard] = useState<DrillCard | undefined>(() => nextCard(cards, EMPTY_QUEUE, Math.random));
+  const [card, setCard] = useState<DrillCard | undefined>(() => nextPathCard(pathSystem, level, progress));
   const [previous, setPrevious] = useState<DrillCard | null>(null);
   const [typed, setTyped] = useState('');
   const [stats, setStats] = useState(START);
@@ -58,11 +74,34 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
 
   // Filtre changé : on ne garde la commande affichée que si elle en fait partie.
   useEffect(() => {
-    if (!card || !cards.some((c) => c.command === card.command && c.system === card.system)) show(nextCard(cards, queue.current, Math.random));
+    if (!card || !cards.some((c) => c.command === card.command && c.system === card.system)) {
+      show(onPath ? nextPathCard(pathSystem, level, progress) : nextCard(cards, queue.current, Math.random));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards]);
 
+  function chooseLevel(next: number) {
+    setReached('');
+    setLevel(next);
+    input.current?.focus({ preventScroll: true });
+  }
+
+  function finishPath(done: DrillCard, skipped: boolean) {
+    const after = missed.current || skipped ? progress : recordClean(progress, pathSystem, done.command);
+    const levels = DRILL_PATH[pathSystem];
+    const up = !levelDone(progress, pathSystem, level) && levelDone(after, pathSystem, level);
+    const next = up && level + 1 < levels.length ? level + 1 : level;
+    if (after !== progress) { setProgress(after); saveProgress(after); }
+    if (up) setReached(next > level ? t('drill.level_up', { n: level + 1, title: levels[next].title }) : t('drill.path_done'));
+    else if (reached) setReached('');
+    setPrevious(done);
+    setLevel(next);
+    show(nextPathCard(pathSystem, next, after, done.command));
+    input.current?.focus({ preventScroll: true });
+  }
+
   function finish(done: DrillCard, skipped: boolean) {
+    if (onPath) return finishPath(done, skipped);
     queue.current = afterCard(queue.current, done.command, missed.current || skipped);
     setPrevious(done);
     show(nextCard(cards, queue.current, Math.random));
@@ -97,29 +136,62 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={`grid gap-3 ${onPath ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
         <label className="grid min-w-0 gap-1 text-sm">{t('drill.system')}
-          <select className={control} value={system} onChange={(e) => setSystem(e.target.value as Filter)}>
-            <option value="all">{t('drill.system_all')}</option>
-            {affinities.length > 0 && <option value="affinities">{t('drill.system_affinities')}</option>}
-            {TRAINING_SYSTEMS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          <select className={control} value={onPath ? pathSystem : system} onChange={(e) => {
+            const next = e.target.value as Filter;
+            setSystem(next);
+            setReached('');
+            if (isPathSystem(next)) setLevel(currentLevel(progress, next));
+          }}>
+            {!onPath && <option value="all">{t('drill.system_all')}</option>}
+            {!onPath && affinities.length > 0 && <option value="affinities">{t('drill.system_affinities')}</option>}
+            {TRAINING_SYSTEMS.filter((s) => !onPath || PATH_SYSTEMS.some((id) => id === s.id)).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>
         <label className="grid min-w-0 gap-1 text-sm">{t('drill.list')}
-          <select className={control} value={list} onChange={(e) => setList(e.target.value as DrillList)}>
+          <select className={control} value={list} onChange={(e) => {
+            const next = e.target.value as DrillList | 'path';
+            setList(next);
+            setReached('');
+            if (next === 'path') setLevel(currentLevel(progress, pathSystem));
+          }}>
+            <option value="path">{t('drill.list_path')}</option>
             {DRILL_LISTS.map((id) => <option key={id} value={id}>{LIST_TEXT[id]}</option>)}
           </select>
         </label>
-        <label className="grid min-w-0 gap-1 text-sm">{t('drill.length')}
+        {!onPath && <label className="grid min-w-0 gap-1 text-sm">{t('drill.length')}
           <select className={control} value={short ? 'short' : 'all'} onChange={(e) => setShort(e.target.value === 'short')}>
             <option value="all">{t('drill.length_all')}</option>
             <option value="short">{t('drill.length_short')}</option>
           </select>
-        </label>
+        </label>}
       </div>
-      <p className="text-xs text-slate-400" role="status">
-        {t('drill.count', { n: cards.length })}{offline && ' · ' + t('drill.offline')}
-      </p>
+      {onPath ? (
+        <div className="space-y-2">
+          <div role="group" aria-label={t('drill.levels')} className="flex flex-wrap gap-2">
+            {DRILL_PATH[pathSystem].map((step, i) => {
+              const done = levelDone(progress, pathSystem, i);
+              return (
+                <button key={step.title} type="button" aria-pressed={i === level} onClick={() => chooseLevel(i)}
+                  aria-label={t('drill.level', { n: i + 1, title: step.title }) + (done ? ', ' + t('drill.level_done') : '')}
+                  className={`h-10 min-w-10 rounded-md border px-2 font-terminal text-sm font-bold ${i === level ? 'border-amber-300 bg-amber-300 text-slate-950'
+                    : done ? 'border-emerald-500 text-emerald-300' : 'border-slate-600 text-slate-300 hover:border-amber-300'}`}>
+                  {done ? '✓' : i + 1}
+                </button>
+              );
+            })}
+          </div>
+          <p role="status" className="text-sm text-slate-300">
+            {reached && <strong className="block text-emerald-300">{reached}</strong>}
+            {t('drill.level', { n: level + 1, title: DRILL_PATH[pathSystem][level].title })} · {t('drill.learned', { n: learned(progress, pathSystem, level), total: cards.length })}
+          </p>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-400" role="status">
+          {t('drill.count', { n: cards.length })}{offline && ' · ' + t('drill.offline')}
+        </p>
+      )}
 
       {card ? (
         <section aria-label={t('drill.title')} className="overflow-hidden rounded-lg border border-emerald-500/50 bg-[#070c16]" onClick={() => input.current?.focus({ preventScroll: true })}>

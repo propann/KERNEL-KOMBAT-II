@@ -11,6 +11,16 @@ dernier caractère, sans Entrée. La commande précédente et sa définition res
 passée revient quatre commandes plus tard. Windows et Cisco acceptent les minuscules. Les exercices à trous d'origine
 sont dans l'onglet voisin. Accès : accueil, **Ma fiche**, et la borne du Labo Linux (objet `arcade`, `mode: entrainement`).
 
+### Parcours débutant
+
+L'entraînement s'ouvre sur ce parcours, jamais sur un tirage au hasard. Paliers de huit commandes : huit paliers Linux, six Windows,
+cinq Cisco (`src/data/drillPath.ts`). Une commande est acquise après deux frappes sans faute ; le palier terminé, le suivant s'ouvre.
+Rien n'est verrouillé : un joueur à l'aise choisit son palier. La progression est gardée dans le navigateur (`kk2.drill.v1`), pas dans le compte.
+
+Pour écrire un palier : une idée nouvelle par ligne, chaque option nouvelle expliquée, aucune option au premier palier.
+
+### Listes libres
+
 Plus de 3 100 commandes : exercices, catalogue du jeu et `public/assets/training/commandes.json`, chargé à l'ouverture.
 Si ce fichier manque, l'entraînement continue avec les commandes du jeu. Régénérer : `python tools/build_training_commands.py CLONE_TLDR`.
 

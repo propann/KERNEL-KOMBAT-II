@@ -225,6 +225,13 @@ Chaque perso a : une phrase d'**entrée**, trois phrases de **victoire** (une au
 | `drill.system_all` | Tous les systèmes |
 | `drill.system_affinities` | Mes affinités |
 | `drill.list` | Commandes |
+| `drill.list_path` | Parcours débutant |
+| `drill.levels` | Paliers |
+| `drill.level` | Palier {n} : {title} |
+| `drill.level_done` | terminé |
+| `drill.learned` | {n} sur {total} acquises (deux fois sans faute) |
+| `drill.level_up` | Palier {n} terminé ! On passe à : {title}. |
+| `drill.path_done` | Parcours terminé ! Choisis « L'essentiel » pour continuer. |
 | `drill.list_essential` | L'essentiel |
 | `drill.list_all` | Toutes |
 | `drill.list_git` | Git |
