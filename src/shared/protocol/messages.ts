@@ -20,6 +20,8 @@ export const RoomId = z.enum([
   'sanctuaire',
   // Le monde vu de l'extérieur : la carte illustrée, tous les bâtiments s'ouvrent dessus
   'monde',
+  // Intérieur de la cabane de la plage
+  'cabane',
 ]);
 export const TableId = z.string().regex(/^[a-z_]+:\d+$/);
 export const BattleId = z.string().regex(/^b_\d+_[0-9a-f]{4}$/);
@@ -30,7 +32,8 @@ export const FighterId = z.enum([
   'ballmer', 'clippy', 'bsod', 'explorer', 'cortana', 'gates',
 ]);
 export const ShellPack = z.enum(['linux', 'linux_turbo', 'windows', 'windows_turbo']);
-export const StageId = z.enum(['redmond_cathedral', 'openspace', 'datacenter', 'windows_rack']);
+export const StageId = z.enum(['redmond_cathedral', 'openspace', 'datacenter', 'windows_rack',
+  'cathedrale_noyau', 'sanctuaire', 'stade', 'champ_de_bugs']);
 export const CommandDomain = z.enum(['network', 'system', 'text', 'monitoring']);
 export const CommandOS = z.enum(['linux', 'windows', 'cisco']);
 export const Anim = z.enum(['idle', 'walk', 'run', 'sit', 'type', 'cheer']);

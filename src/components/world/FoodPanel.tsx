@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Coffee, Coins, PackageOpen, Sandwich } from 'lucide-react';
+import { Coffee, PackageOpen, Sandwich } from 'lucide-react';
 import { CAFE_VENDOR, FOOD, FOOD_ATLAS, foodTile, resalePrice, rpgHp, RPG_MAX_HP, type FoodId, type FoodInventory } from '../../shared/world/food';
 import './FoodPanel.css';
 
@@ -19,32 +19,47 @@ function FoodIcon({ id }: { id: FoodId }) {
   }} />;
 }
 
+/** Pictos dessinés (public/assets/ui/economie.png) : crédit, acheter, vendre, sac. */
+function Picto({ n, size }: { n: 0 | 1 | 2 | 3; size: number }) {
+  return <span aria-hidden="true" className="food-picto" style={{ width: size, height: size, backgroundPosition: `${100*n/3}% 0` }} />;
+}
+
+/** Mine du barista (public/assets/ui/barista.png) : 0 neutre, 1 sourire, 2 merci, 3 désolé. */
+function mine(pending: boolean, refus: boolean, notice?: string): 0 | 1 | 2 | 3 {
+  if (pending) return 0;
+  if (refus) return 3;
+  if (!notice) return 1;
+  return /vendu|ajouté/.test(notice) ? 2 : 3;
+}
+
 export function FoodPanel({ inventory, trade, consume, pending = false, notice }: {
   inventory?: FoodInventory; trade?: (kind: Trade, item: FoodId) => void; consume?: (item: FoodId) => void; pending?: boolean; notice?: string;
 }) {
   const [mode, setMode] = useState<Trade>('acheter');
+  const [refus, setRefus] = useState(false);
   const [recentSale, setRecentSale] = useState<FoodId>();
   if (!inventory) return <p role="status" className="text-sm text-slate-300">{notice || 'Inventaire en cours de chargement…'}</p>;
   const stocked = [...drinks, ...snacks].some(id => inventory.items[id]);
   const buying = !!trade && mode === 'acheter';
-  const FeaturedIcon = trade ? Coffee : PackageOpen;
   return <section aria-label={trade ? 'Produits du comptoir' : 'Nourriture et boissons'} className="food-panel">
     <header className="food-sign">
-      <span className="food-stamp" aria-hidden="true"><FeaturedIcon size={22} /></span>
+      {trade
+        ? <span className="food-barista" aria-hidden="true" style={{ backgroundPosition: `${100*mine(pending, refus, notice)/3}% 0` }} />
+        : <span className="food-stamp" aria-hidden="true"><Picto n={3} size={32} /></span>}
       <div>
         <p className="food-kicker">{trade ? CAFE_VENDOR.name : 'Dans ton sac'}</p>
         <h3>{trade ? 'La carte du café' : 'Nourriture et boissons'}</h3>
       </div>
-      <span className="food-credits"><Coins size={16} aria-hidden="true" /><strong>{inventory.credits}</strong> crédits</span>
+      <span className="food-credits"><Picto n={0} size={20} /><strong>{inventory.credits}</strong> crédits</span>
     </header>
     {!trade && <div className="food-hint" role="status">Vie : {rpgHp(inventory)} / {RPG_MAX_HP} PV · {pending ? 'Soin en cours…' : notice || 'Récupère des PV en consommant un objet.'}</div>}
     {trade && <>
       <div className="food-trade" role="group" aria-label="Échanges avec le barista">
-        <button type="button" aria-pressed={mode === 'acheter'} onClick={() => setMode('acheter')}>
-          <ArrowDownLeft size={17} aria-hidden="true" /> Acheter
+        <button type="button" aria-pressed={mode === 'acheter'} onClick={() => { setMode('acheter'); setRefus(false); }}>
+          <Picto n={1} size={26} /> Acheter
         </button>
-        <button type="button" aria-pressed={mode === 'vendre'} onClick={() => setMode('vendre')}>
-          <ArrowUpRight size={17} aria-hidden="true" /> Vendre
+        <button type="button" aria-pressed={mode === 'vendre'} onClick={() => { setMode('vendre'); setRefus(false); }}>
+          <Picto n={2} size={26} /> Vendre
         </button>
       </div>
       <p className="food-hint">{buying ? 'L’achat va directement dans ton sac.' : 'Le barista reprend tes objets à moitié prix, arrondi à l’inférieur.'}</p>
@@ -78,11 +93,13 @@ export function FoodPanel({ inventory, trade, consume, pending = false, notice }
                 <button type="button" className={'food-buy' + (buying ? '' : ' food-sell')}
                   aria-label={`${buying ? 'Acheter' : 'Vendre'} ${FOOD[id].name} pour ${credits}`}
                   aria-disabled={pending || !!blocked} onClick={() => {
-                    if (pending || blocked) return;
+                    if (pending) return;
+                    setRefus(!!blocked);
+                    if (blocked) return;
                     if (mode === 'vendre') setRecentSale(id);
                     trade(mode, id);
                   }}>
-                  <Coins size={14} aria-hidden="true" /> {buying ? '' : '+'}{credits}
+                  <Picto n={0} size={16} /> {buying ? '' : '+'}{credits}
                 </button>
                 {blocked && <small className="food-short">{blocked}</small>}
               </>}

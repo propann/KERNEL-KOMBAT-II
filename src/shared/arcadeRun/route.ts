@@ -6,13 +6,13 @@ import { getFighterById } from '../fighters.ts';
 /** Lieux de la spécification. Deux n'ont pas encore de dessin, voir ARENA_STAGE. */
 export type ArenaId = 'openspace' | 'datacenter' | 'cisco_room' | 'redmond_cathedral' | 'campus_roof';
 
-/** Arène réellement dessinée pour chaque lieu : la salle Cisco et le toit utilisent un décor existant. */
+/** Arène réellement dessinée pour chaque lieu : la salle Cisco reprend le datacenter, le boss attend au Sanctuaire. */
 export const ARENA_STAGE: Record<ArenaId, StageId> = {
   openspace: 'openspace',
   datacenter: 'datacenter',
   redmond_cathedral: 'redmond_cathedral',
   cisco_room: 'datacenter',
-  campus_roof: 'redmond_cathedral',
+  campus_roof: 'sanctuaire',
 };
 
 export type OpponentRole = 'regular' | 'rival' | 'boss';

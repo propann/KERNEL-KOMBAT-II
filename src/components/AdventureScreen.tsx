@@ -594,7 +594,7 @@ export function AdventureScreen({ onExit, onSave, onReload, initialSave, player,
       <BattleArena
         p1Id={p1Id}
         p2Id={battle.p2Id}
-        stageId={'openspace' as StageId}
+        stageId={(battle.kind === 'wild' ? 'champ_de_bugs' : 'openspace') as StageId}
         mode="arcade"
         settings={settings}
         p1Name={player.displayName ?? player.username}

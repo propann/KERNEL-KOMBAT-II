@@ -276,6 +276,8 @@ export function drawStageBackground(
   }
   if (stageId === 'redmond_cathedral') {
     drawRedmondCathedralStage(ctx, time, camX, crowdCheerTimer);
+  } else if (stageId === 'cathedrale_noyau' || stageId === 'sanctuaire' || stageId === 'stade' || stageId === 'champ_de_bugs') {
+    px(ctx, 0, 0, CANVAS_W, CANVAS_H, '#141a2b'); // ces arènes n'existent qu'en dessin : fond uni le temps du chargement
   } else if (stageId === 'openspace') {
     drawOpenSpaceStage(ctx, time, camX, crowdCheerTimer);
   } else if (stageId === 'datacenter') {

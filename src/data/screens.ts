@@ -27,4 +27,8 @@ export const STAGE_IMAGES: Record<StageId, string> = {
   openspace: '/assets/stages/stage_bureau_couchant.jpg',
   datacenter: '/assets/stages/datacenter.jpg',
   windows_rack: '/assets/stages/stage_neon_datacenter.jpg',
+  cathedrale_noyau: '/assets/stages/stage_cathedrale_noyau.jpg',
+  sanctuaire: '/assets/stages/stage_sanctuaire.jpg',
+  stade: '/assets/stages/stage_stade.jpg',
+  champ_de_bugs: '/assets/stages/stage_champ_de_bugs.jpg',
 };

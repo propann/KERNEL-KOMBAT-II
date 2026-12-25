@@ -1,0 +1,88 @@
+{
+ "items": {
+  "boutique": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "root_cafe": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "hall": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "labo": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "tournoi": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "parc_daemons": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "route_01": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "route_02": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "parc": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "parvis": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "mine": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "sanctuaire": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  }
+ }
+}

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Fabrique la salle « monde » : la carte du monde illustrée, où l'on marche pour de vrai.
 
-Source : assets-src/monde/carte-du-monde.png (1536×1024, fond transparent), agrandie ×3 pour
-qu'un joueur de 70 px passe juste sous les portes. Toutes les coordonnées ci-dessous sont
-en pixels de la SOURCE : on les lit directement sur le dessin.
+Source : assets-src/monde/commande/carte-du-monde-hd.jpg, servie en 4608×3072 pour qu'un joueur
+de 70 px passe juste sous les portes. Toutes les coordonnées ci-dessous sont dans un repère de
+1536×1024 (un tiers de la taille servie).
 
   SOL        où l'on marche (polygones, et tracés = ligne + largeur)
   OBSTACLES  ce qui bloque à l'intérieur du sol
+  OBJETS     planches posées sur la carte (arbres et panneaux devant/derrière le joueur, étiquettes)
   BATIMENTS  porte dessinée sur la façade -> salle, et point où l'on ressort
 
     python tools/build_monde.py [--apercu image.png]
@@ -18,12 +19,12 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPS, SPRITES = ROOT / "public/assets/maps", ROOT / "public/assets/sprites"
 Z, T = 3, 32
-MER = (40, 110, 170)
+L, H_ = 1536, 1024
 
 SOL = [
     # Île de la Cathédrale du Noyau et pont de la Compilation
@@ -80,6 +81,8 @@ TRACES = [  # (largeur, points)
     (22, [(830, 886), (865, 880), (890, 868), (920, 874), (934, 860), (965, 862), (985, 845)]),
     (24, [(604, 664), (636, 690), (672, 698), (720, 692), (850, 692), (925, 664)]),
     (26, [(1010, 802), (1060, 776), (1105, 750)]),
+    (18, [(614, 605), (598, 611), (596, 630), (612, 650)]),  # terrasse du café
+    (20, [(733, 866), (728, 880), (722, 890)]),  # cabane de la plage
 ]
 OBSTACLES = [
     [(249, 300), (278, 300), (278, 354), (249, 354)],  # gargouille
@@ -89,7 +92,7 @@ OBSTACLES = [
     [(690, 178), (719, 178), (719, 238), (690, 238)], [(817, 178), (846, 178), (846, 238), (817, 238)],
     [(835, 520), (850, 520), (850, 567), (835, 567)], [(866, 520), (873, 520), (873, 566), (866, 566)],
     [(870, 562), (888, 556), (909, 574), (897, 585)],
-    [(647, 657), (675, 657), (675, 687), (647, 687)], [(866, 652), (893, 652), (893, 682), (866, 682)],
+    
     [(624, 660), (643, 660), (643, 676), (624, 676)],
     [(1105, 422), (1105, 398), (1160, 374), (1184, 394), (1122, 430)], [(1230, 340), (1244, 340), (1244, 369), (1230, 369)],
     [(1120, 326), (1138, 326), (1138, 358), (1120, 358)], [(1174, 336), (1192, 336), (1192, 384), (1174, 384)],
@@ -103,13 +106,12 @@ OBSTACLES = [
     [(980, 786), (1030, 758), (1038, 768), (990, 796)], [(1022, 788), (1034, 788), (1034, 820), (1022, 820)],
     [(973, 755), (985, 755), (985, 795), (973, 795)], [(976, 712), (1030, 694), (1036, 704), (985, 730)],
     [(510, 732), (532, 732), (532, 762), (510, 762)], [(710, 900), (732, 900), (732, 932), (710, 932)],
-    [(536, 738), (648, 738), (648, 776), (536, 776)], [(734, 900), (865, 900), (865, 938), (734, 938)],
-    [(600, 780), (686, 786), (686, 812), (600, 812)], [(688, 765), (728, 765), (728, 818), (688, 818)],
-    [(710, 800), (774, 800), (774, 866), (710, 866)], [(762, 846), (786, 846), (786, 872), (762, 872)],
+    [(600, 780), (686, 786), (686, 812), (600, 812)],
+    [(712, 800), (774, 800), (774, 868), (746, 868), (712, 850)], [(762, 846), (786, 846), (786, 872), (762, 872)],
     [(331, 818), (391, 818), (391, 876), (331, 876)], [(192, 812), (254, 812), (254, 868), (226, 880), (192, 868)],
-    [(345, 898), (386, 898), (386, 956), (345, 956)], [(291, 890), (312, 890), (312, 922), (291, 922)],
+    [(291, 890), (312, 890), (312, 922), (291, 922)],
     [(302, 914), (333, 914), (333, 935), (302, 935)], [(392, 936), (500, 912), (502, 936), (440, 966), (392, 962)],
-    [(384, 700), (416, 700), (416, 750), (384, 750)], [(272, 822), (287, 822), (287, 834), (272, 834)],
+    [(272, 822), (287, 822), (287, 834), (272, 834)],
 ]
 # salle: (porte x1,y1,x2,y2 ; sortie x,y ; point d'arrivée déjà présent dans la salle)
 BATIMENTS = {
@@ -123,59 +125,60 @@ BATIMENTS = {
     "cathedrale_windows": ((1198, 318, 1224, 332), (1204, 352), "from_temple"),
     "temple_windows": ((1280, 598, 1312, 612), (1262, 636), "from_park"),
     "park": ((226, 866, 246, 880), (262, 894), "from_hall"),
+    "cabane": ((727, 856, 744, 868), (728, 884), "default"),
 }
+AUTRES_PORTES = [("monde_cafe", (607, 592, 622, 606), "central_hall", "from_park")]  # le petit café à la terrasse
+# (planche, dessin, x, y du pied, largeur affichée dans le jeu, bloque le passage)
+OBJETS = [
+    ("monde_objets", "arbre_2", 400, 749, 215, True), ("monde_objets", "arbre_2", 365, 955, 235, True),
+    ("monde_objets", "arbre_2", 708, 818, 235, True), ("monde_objets", "arbre_1", 661, 688, 190, True),
+    ("monde_objets", "arbre_1", 880, 685, 190, True),
+    ("enseignes_exterieur", "parc_daemons", 302, 922, 165, True), ("enseignes_exterieur", "route_01", 720, 932, 160, True),
+    ("monde_objets", "poteau", 520, 763, 190, True), ("enseignes_exterieur", "route_02", 452, 664, 165, True),
+    ("enseignes_exterieur", "tournoi", 869, 506, 150, True), ("enseignes_exterieur", "hall", 636, 512, 150, True),
+    ("enseignes_exterieur", "labo", 893, 592, 150, True), ("enseignes_exterieur", "sanctuaire", 734, 402, 165, True),
+] + [("monde_etiquettes", t, x, y, 330, False) for t, x, y in (
+    ("cathedrale_noyau", 440, 175), ("sanctuaire", 985, 105), ("cathedrale_systeme", 1010, 215), ("temple_linux", 88, 420),
+    ("temple_windows", 1440, 500), ("root_cafe", 768, 770), ("parc", 250, 1010), ("terres_libres", 95, 770),
+    ("empire", 1420, 800), ("pont_compilation", 560, 330), ("pont_runtime", 1096, 592), ("route_01", 640, 1010),
+    ("escalier", 890, 330))]
 SORTIES = {  # porte existante de chaque salle qui s'ouvre désormais sur le monde
     "cathedrale_linux": "cathedrale_linux_south", "temple_linux": "temple_linux_south", "sanctuaire": "sanctuaire_south",
     "hall": "hall_east", "arena": "arena_south", "linux_lab": "lab_north", "central_hall": "central_south",
     "cathedrale_windows": "cathedrale_windows_south", "temple_windows": "temple_windows_south", "park": "park_west",
 }
-EFFACER = [(1110, 925, 1325, 1006), (1345, 825, 1515, 1004), (1375, 48, 1515, 198)]  # titre et boussoles
-PANNEAU = (726, 496, 811, 573)  # « Carrefour central » : on passe derrière
+POTEAU = (752, 526, 786, 576)  # poteau du carrefour : on passe derrière
 
 
 def dessin():
-    src = Image.open(ROOT / "assets-src/monde/carte-du-monde.png").convert("RGBA")
-    fond = Image.new("RGBA", src.size, (*MER, 255))
-    for b in EFFACER:
-        src.paste((0, 0, 0, 0), b)
-    fond.alpha_composite(src)
-    a = np.array(fond.convert("RGB"))
-    # Le bandeau « Bâtiment central » cachait la rive : il descend dans la mer, la rive est prolongée.
-    x1, y1, x2, y2 = 675, 680, 863, 733
-    bande = a[y1:y2, x1:x2].copy()
-    img = Image.fromarray(bande)
-    s1, s2, haut = 606, 646, 664
-    def bord(x):
-        c = a[haut:726, x].astype(int)
-        brun = np.where((c[:, 0] > c[:, 1] + 8) & (c[:, 0] > c[:, 2]))[0]
-        return haut + (brun[0] if len(brun) else 24)
-    bords = np.array([bord(x) for x in range(s1, s2)])
-    bords = np.round(np.polyval(np.polyfit(range(len(bords)), bords, 1), range(len(bords)))).astype(int)
-    neuf = a.copy()
-    b1, b2 = bord(x1 - 2), bord(x2 + 2)
-    for x in range(x1, x2):
-        t = (x - x1) / (x2 - x1)
-        k = (x - x1) % (2 * (s2 - s1))
-        k = k if k < s2 - s1 else 2 * (s2 - s1) - 1 - k
-        cible = round(b1 + (b2 - b1) * t + 9 * np.sin(np.pi * t) + 2 * np.sin(x / 13) * np.sin(np.pi * t))
-        for y in range(y1 + 1, y2 + 6):
-            if y >= 728:  # mer du large, prise à droite
-                neuf[y, x] = a[y, 885 + k]
-                continue
-            d = y - cible
-            if d < -9:  # herbe : on rebondit dans la bande sûre au-dessus de la falaise
-                d = -9 + abs((-9 - d) % 12 - 6) - 6
-            neuf[y, x] = a[min(bords[k] + d, 727), s1 + k]
-    # allée devant la porte
-    neuf[y1 + 1:y1 + 14, 752:786] = a[668 + 6:668 + 8, 752:786].repeat(7, 0)[:13]
-    a = neuf
-    ruban = np.array(img)
-    clair = (ruban.min(2) > 95) & (ruban[..., 0] > ruban[..., 2] + 12) & (ruban[..., 0] > ruban[..., 1].astype(int) + 4)
-    m = np.zeros(ruban.shape[:2], np.uint8)
-    cs, _ = cv2.findContours(cv2.dilate(clair.astype(np.uint8), np.ones((5, 5))), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    cv2.drawContours(m, [max(cs, key=cv2.contourArea)], -1, 1, -1)
-    a[y1 + 50:y2 + 50, x1:x2][m > 0] = ruban[m > 0]
-    return a
+    """La carte à sa taille de jeu, avec les deux enseignes que le dessin avait en charabia."""
+    im = Image.open(ROOT / "assets-src/monde/commande/carte-du-monde-hd.jpg").convert("RGB").resize((L * Z, H_ * Z), Image.LANCZOS)
+    def enseigne(coins, texte, fond, encre):  # coins : haut-gauche, haut-droite, bas-droite, bas-gauche
+        w, h = 800, 160
+        pan = Image.new("RGB", (w, h), fond)
+        d = ImageDraw.Draw(pan)
+        d.text((w / 2, h / 2), texte, fill=encre, font=ImageFont.truetype("arialbd.ttf", 118), anchor="mm")
+        m = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(coins) * Z)
+        t = (im.width, im.height)
+        a = cv2.warpPerspective(np.array(pan), m, t, flags=cv2.INTER_AREA)
+        masque = cv2.warpPerspective(np.full((h, w), 255, np.uint8), m, t, flags=cv2.INTER_AREA)
+        im.paste(Image.fromarray(a), (0, 0), Image.fromarray(masque))
+    enseigne([(614.5, 564.5), (653, 546.5), (653.5, 554.5), (615, 573)], "ROOT CAFÉ", (112, 66, 36), (250, 238, 214))
+    enseigne([(856.5, 476.5), (871.5, 476.5), (871.5, 485), (856.5, 485)], "TOURNOI", (214, 214, 224), (60, 60, 78))
+    return im
+
+
+def etiquettes(im):
+    """Vignette de la carte pour le menu, avec les noms des lieux."""
+    p = im.resize((L, H_), Image.LANCZOS).convert("RGBA")
+    pl = Image.open(SPRITES / "monde_etiquettes/sheet.png")
+    tags = json.loads((SPRITES / "monde_etiquettes/monde_etiquettes.json").read_text(encoding="utf-8"))["tags"]
+    for sheet, tag, x, y, _, _ in OBJETS:
+        if sheet == "monde_etiquettes":
+            i = tags[tag]["from"]
+            e = pl.crop((i % 4 * 384, i // 4 * 160, i % 4 * 384 + 384, i // 4 * 160 + 160)).resize((168, 70), Image.LANCZOS)
+            p.alpha_composite(e, (max(0, min(L - 168, x - 84)), y - 70))
+    p.convert("RGB").save(MAPS / "tilesets/monde-carte.webp", quality=84, method=6)
 
 
 def marche(h, w):
@@ -187,7 +190,10 @@ def marche(h, w):
         cv2.polylines(fin, [p(pts)], False, 1, larg * 4)
     for poly in OBSTACLES:
         cv2.fillPoly(fin, [p(poly)], 0)
-    for (x1, y1, x2, y2), _, _ in BATIMENTS.values():
+    for *_, x, y, _, bloque in OBJETS:
+        if bloque:
+            fin[(y - 7) * 4:(y + 1) * 4, (x - 6) * 4:(x + 6) * 4] = 0
+    for x1, y1, x2, y2 in [b[0] for b in BATIMENTS.values()] + [p_[1] for p_ in AUTRES_PORTES]:
         fin[y1 * 4:(y2 + 4) * 4, x1 * 4:x2 * 4] = 1
     # une case est libre si la majorité de sa surface l'est
     return cv2.resize(fin.astype(np.float32), (w * Z // T, h * Z // T), interpolation=cv2.INTER_AREA) >= .5
@@ -198,9 +204,8 @@ def prop(**k):
 
 
 def main():
-    a = dessin()
-    h, w = a.shape[:2]
-    grand = Image.fromarray(a).resize((w * Z, h * Z), Image.LANCZOS)
+    grand = dessin()
+    h, w = H_, L
     libre = marche(h, w)
     H, W = libre.shape
     # tout ce qui n'est pas relié au carrefour est fermé
@@ -223,13 +228,19 @@ def main():
         objet("door", porte[0] * Z, porte[1] * Z, (porte[2] - porte[0]) * Z, (porte[3] - porte[1]) * Z,
               doorId="monde_" + salle, targetRoom=salle, targetSpawn=arrivee)
         objet("spawn", sx * Z, sy * Z, spawnId="from_" + salle)
-    x1, y1, x2, y2 = PANNEAU
-    objet("decor", (x1 + x2) / 2 * Z, y2 * Z, sheet="monde_devant", tag="carrefour", renderWidth=(x2 - x1) * Z,
-          renderCrop=f"0,0,{(x2 - x1) * Z},{(y2 - y1) * Z}")
+    for ident_, (px1, py1, px2, py2), salle, arrivee in AUTRES_PORTES:
+        if etiq[c((px1 + px2) / 2, py2 - 1)] != ville:
+            print("NON RELIÉ :", ident_)
+        objet("door", px1 * Z, py1 * Z, (px2 - px1) * Z, (py2 - py1) * Z, doorId=ident_, targetRoom=salle, targetSpawn=arrivee)
+    for sheet, tag, x, y, large, _ in OBJETS:
+        objet("decor", x * Z, y * Z, sheet=sheet, tag=tag, renderWidth=large)
+    x1, y1, x2, y2 = POTEAU
+    objet("decor", (x1 + x2) / 2 * Z, y2 * Z, sheet="monde_devant", tag="poteau", renderWidth=(x2 - x1) * Z)
     libre &= etiq == ville
 
     ts = MAPS / "tilesets"
-    grand.save(ts / "monde.webp", quality=88, method=6)
+    grand.save(ts / "monde.webp", quality=84, method=6)
+    etiquettes(grand)
     (ts / "monde.tsj").write_text(json.dumps({
         "type": "tileset", "name": "monde", "version": "1.10", "tilewidth": T, "tileheight": T, "columns": W, "tilecount": W * H,
         "image": "monde.webp", "imagewidth": W * T, "imageheight": H * T, "margin": 0, "spacing": 0}) + "\n", encoding="utf-8", newline="\n")
@@ -243,22 +254,29 @@ def main():
                    {"id": 3, "type": "objectgroup", "name": "objects", "visible": True, "opacity": 1, "x": 0, "y": 0, "objects": objets}],
     }, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
-    # Panneau découpé : redessiné par-dessus le joueur qui passe derrière.
-    pan = np.array(grand.crop([v * Z for v in PANNEAU]).convert("RGBA"))
-    m = np.zeros(pan.shape[:2], np.uint8)
-    cv2.rectangle(m, (3, 6), ((x2 - x1) * Z - 5, 51 * Z), 1, -1)
-    cv2.rectangle(m, (38 * Z + 1, 51 * Z), (44 * Z + 1, pan.shape[0] - 1), 1, -1)
-    pan[m == 0] = 0
+    # Poteau détouré : redessiné par-dessus le joueur qui passe derrière.
+    pan = np.array(grand.crop([v * Z for v in POTEAU]))
+    m = np.full(pan.shape[:2], cv2.GC_BGD, np.uint8)
+    ph, pw = m.shape
+    cx = pw // 2 + 2
+    m[8:ph - 12, 6:pw - 6] = cv2.GC_PR_BGD
+    m[10:55, cx - 26:cx + 26] = cv2.GC_PR_FGD
+    m[50:ph - 16, cx - 9:cx + 9] = cv2.GC_FGD
+    cv2.grabCut(pan, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    vu = np.isin(m, (cv2.GC_FGD, cv2.GC_PR_FGD))
+    vu[60:, :cx - 14] = vu[60:, cx + 14:] = False
+    pan = np.dstack([pan, np.where(vu, 255, 0).astype(np.uint8)])
+    pan[~vu] = 0
     d = SPRITES / "monde_devant"
     d.mkdir(exist_ok=True)
     Image.fromarray(pan).save(d / "sheet.png", optimize=True)
     fh, fw = pan.shape[:2]
     (d / "monde_devant.json").write_text(json.dumps({
         "name": "monde_devant", "image": "sheet.png", "frameW": fw, "frameH": fh, "cols": 1, "rows": 1,
-        "frames": [{"i": 0, "x": 0, "y": 0, "w": fw, "h": fh}], "tags": {"carrefour": {"from": 0, "to": 0}}}, indent=1) + "\n", encoding="utf-8", newline="\n")
+        "frames": [{"i": 0, "x": 0, "y": 0, "w": fw, "h": fh}], "tags": {"poteau": {"from": 0, "to": 0}}}, indent=1) + "\n", encoding="utf-8", newline="\n")
 
     (d / "monde_devant.emprise.json").write_text(json.dumps(
-        {"items": {"carrefour": {"tuiles": [8, 1], "z": "y-sort"}}}, indent=1) + "\n", encoding="utf-8", newline="\n")
+        {"items": {"poteau": {"tuiles": [3, 1], "z": "y-sort"}}}, indent=1) + "\n", encoding="utf-8", newline="\n")
 
     for salle, porte in SORTIES.items():  # ne touche qu'aux deux valeurs de la porte, pas au reste du fichier
         f = MAPS / f"{salle}.tmj"

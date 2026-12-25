@@ -1,9 +1,11 @@
 {
- "carrefour": {
-  "tuiles": [
-   8,
-   1
-  ],
-  "z": "y-sort"
+ "items": {
+  "poteau": {
+   "tuiles": [
+    3,
+    1
+   ],
+   "z": "y-sort"
+  }
  }
 }

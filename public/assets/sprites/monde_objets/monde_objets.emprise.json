@@ -1,0 +1,172 @@
+{
+ "items": {
+  "arbre_1": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "arbre_2": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "arbre_3": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "sapin": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "cypres": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "buisson": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "lampadaire": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "lampe_bleue": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "feu": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "poteau": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "cloture": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "borne": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "gargouille": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "menhir": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "cristal": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "pilier_bleu": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "pilier_dore": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "statue": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "fontaine": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "haie": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "haie_coin": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "banc": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "table_cafe": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "tour_serveur": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  }
+ }
+}

@@ -1,8 +1,8 @@
 {
  "name": "monde_devant",
  "image": "sheet.png",
- "frameW": 255,
- "frameH": 231,
+ "frameW": 102,
+ "frameH": 150,
  "cols": 1,
  "rows": 1,
  "frames": [
@@ -10,12 +10,12 @@
    "i": 0,
    "x": 0,
    "y": 0,
-   "w": 255,
-   "h": 231
+   "w": 102,
+   "h": 150
   }
  ],
  "tags": {
-  "carrefour": {
+  "poteau": {
    "from": 0,
    "to": 0
   }

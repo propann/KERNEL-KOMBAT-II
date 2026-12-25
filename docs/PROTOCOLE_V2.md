@@ -25,7 +25,7 @@ Limites : 4 Ko par message, 30 messages/s par connexion (au-delà : ignorés ; 3
 | Type | Format | Exemple |
 |---|---|---|
 | `UserId` | `usr_` + 16 hexa | `usr_3fa9c0d1e2b45a67` |
-| `RoomId` | nom fixe | `hall`, `linux_lab`, `redmond_office`, `noc`, `arcade`, `cafeteria`, `trophies`, puis les salles du campus et `monde` (liste complète : `src/shared/protocol/messages.ts`) |
+| `RoomId` | nom fixe | `hall`, `linux_lab`, `redmond_office`, `noc`, `arcade`, `cafeteria`, `trophies`, puis les salles du campus, `monde` et `cabane` (liste complète : `src/shared/protocol/messages.ts`) |
 | `TableId` | `<roomId>:<n>` | `linux_lab:1` |
 | `BattleId` | `b_` + horodatage + 4 hexa | `b_1765800000000_a1f3` |
 | `Side` | `1` ou `2` | |

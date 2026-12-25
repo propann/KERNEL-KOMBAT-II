@@ -6,13 +6,14 @@ Le poster est affiché dans le **Root Café** (mur est de `central_hall`, décor
 
 ## La carte se parcourt à pied (25/12/2026)
 
-La salle `monde` a pour sol la carte elle-même, agrandie 3 fois (4608×3072 px, 144×96 cases). Chaque bâtiment a sa porte
+La salle `monde` a pour sol la carte redessinée en grand (4608×3072 px, 144×96 cases). Chaque bâtiment a sa porte
 dessinée et sa sortie : hall, labo, stade, Root Café, parc, deux temples, deux cathédrales, sanctuaire. La sortie de ces
 dix salles mène au monde ; les raccourcis intérieurs (parc → temples, temple → cathédrale…) restent.
 
 Tout est produit par `python tools/build_monde.py` : zones où l'on marche, obstacles, portes et points de sortie y sont
-écrits en pixels de la carte source `assets-src/monde/carte-du-monde.png`. `--apercu image.png` les montre en rouge.
-Ne pas modifier `monde.tmj` à la main. Pas encore d'intérieur : café à terrasse, immeubles, deux cabanes.
+écrits dans un repère de 1536×1024 (un tiers de la taille du jeu). Source : `assets-src/monde/commande/carte-du-monde-hd.jpg`. `--apercu image.png` les montre en rouge.
+Ne pas modifier `monde.tmj` à la main. La cabane de la plage s'ouvre sur la salle `cabane`
+(`tools/build_cabane.py`) ; le café à terrasse mène aussi au Root Café. Pas encore d'intérieur : immeubles, cabane du nord du parc.
 
 ## Correspondance carte ↔ salles du jeu
 

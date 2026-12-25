@@ -163,6 +163,7 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
 - [x] 🟠 **Liseré violet autour des sprites** (mauvais détourage du fond magenta) : 57 planches du monde et les
   12 combattants nettoyés avec `tools/nettoie_violet.py` (25/12). Les effets, icônes et cadres gardent leur violet voulu.
 - [x] 🟡 **Red Hat, Stallman et Linus sans vrai K.O. allongé** : poses reprises des planches `redhat_ko`, `stall_ko` et `linus_ko` (25/12).
+- [x] 🟡 **Carte du monde floue, arbres et panneaux jamais devant le joueur, enseignes illisibles** : carte HD et objets posés par `tools/build_monde.py` (25/12).
 
 ## 5. Ouverture au public (manques relevés le 15/12, revus le 25/12)
 

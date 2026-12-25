@@ -25,6 +25,13 @@
   border: 2px solid #a4774d;
   box-shadow: 2px 2px #0d1b19;
 }
+.food-barista {
+  width: 5rem; height: 5rem;
+  background: #312018 url('/assets/ui/barista.png') 0 0 / 400% 100% no-repeat;
+  border: 2px solid #a4774d;
+  box-shadow: 2px 2px #0d1b19;
+}
+.food-picto { display: inline-block; flex: 0 0 auto; background: url('/assets/ui/economie.png') 0 0 / 400% 100% no-repeat; }
 .food-kicker {
   color: var(--food-mint);
   font: 700 .68rem/1.35 ui-monospace, monospace;

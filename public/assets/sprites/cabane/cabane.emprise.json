@@ -1,0 +1,130 @@
+{
+ "items": {
+  "lit": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "table": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "poele": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "bibliotheque": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "coffre": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "tapis": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "sol"
+  },
+  "ordinateur": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "lampe": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "caisse": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "horloge": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "fenetre": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "porte": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "tonneau": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "seau": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "buches": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "plante": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "tableau": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "chat": {
+   "tuiles": [
+    4,
+    1
+   ],
+   "z": "y-sort"
+  }
+ }
+}

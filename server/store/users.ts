@@ -39,7 +39,8 @@ export const VALID_AVATARS = new Set<FighterId>([
 ]);
 export const VALID_SHELLS = new Set<ShellPack>(['linux', 'linux_turbo', 'windows', 'windows_turbo']);
 export const WINDOWS_AVATARS = new Set<FighterId>(['ballmer', 'clippy', 'bsod', 'explorer', 'cortana', 'gates']);
-export const VALID_STAGES: StageId[] = ['redmond_cathedral', 'openspace', 'datacenter'];
+export const VALID_STAGES: StageId[] = ['redmond_cathedral', 'openspace', 'datacenter',
+  'cathedrale_noyau', 'sanctuaire', 'stade', 'champ_de_bugs'];
 
 export function normalizeShellPack(raw: unknown, avatarId: FighterId): ShellPack {
   if (typeof raw === 'string' && VALID_SHELLS.has(raw as ShellPack)) {

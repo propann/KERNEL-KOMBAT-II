@@ -50,7 +50,7 @@ describe('recette de navigation du campus',()=>{
     }
   });
   it('connecte tous les spawns aux portes et aux points de rencontre réels',()=>{
-    expect(graph.size).toBe(17);
+    expect(graph.size).toBe(18);
     for(const room of graph) {
       const map=maps.get(room)!;
       for(const spawn of map.spawns) {
@@ -66,7 +66,7 @@ describe('recette de navigation du campus',()=>{
     const p=world.addPlayer({id:'navigation-test',name:'Navigation',avatar:'tux',color:'#fff',title:''},'hall',0);
     let now=0;
     for(const target of ['monde','temple_linux','cathedrale_linux','sanctuaire','monde','cathedrale_linux','monde','central_hall','monde',
-      'arena','monde','linux_lab','monde','cathedrale_windows','monde','temple_windows','monde','park','monde','hall']) {
+      'arena','monde','linux_lab','monde','cathedrale_windows','monde','temple_windows','monde','park','monde','cabane','monde','hall']) {
       const map=maps.get(p.roomId)!,door=map.doors.find(d=>d.targetRoom===target)!;
       for(const step of explore(map,p).pathTo(q=>inDoor(q,door))) {
         now+=1000;

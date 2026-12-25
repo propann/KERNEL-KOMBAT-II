@@ -757,3 +757,8 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 - Salle `monde` faite de la carte illustrée ; dix bâtiments s'ouvrent dessus. Voir [la carte du monde](CARTE-MONDE.md).
 - Trois arènes au bon décor, K.O. allongé de Linus, [commande pour le dessinateur](DESSINS-RESTANTS-MONDE.md) refaite.
 - Recette visuelle en jeu à faire.
+
+### [x] Dessins reçus mis en place (`tache/dessins-recus`, 25/12)
+- Monde en haute définition, étiquettes, panneaux, arbres devant et derrière le joueur, salle `cabane`, second accès au Root Café.
+- Quatre arènes (`cathedrale_noyau`, `sanctuaire`, `stade`, `champ_de_bugs`), portraits du barista et pictos du comptoir.
+- Voir [ce qui sert où et ce qui reste](DESSINS-RESTANTS-MONDE.md). Aucune règle de combat changée. Recette visuelle en jeu à faire.

@@ -1,4 +1,5 @@
 // Cartes du monde « Parc » (16/12) : 7 nouvelles salles valides + graphe des portes.
+import { STAGE_IMAGES } from '../src/data/screens';
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
@@ -72,6 +73,29 @@ describe('décors des cartes du monde (17/12)', () => {
         const man = JSON.parse(fs.readFileSync(path.join(dir, `${sheet}.json`), 'utf-8'));
         expect(man.tags[tag], `${f}: tag ${tag} dans ${sheet}`).toBeDefined();
         expect(fs.existsSync(path.join(dir, `${sheet}.emprise.json`)), `${f}: emprise ${sheet}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('dessins de la commande (25/12)', () => {
+  const lire = (f: string) => fs.readFileSync(path.join(process.cwd(), f));
+  it('chaque arène déclarée a son image', () => {
+    for (const image of Object.values(STAGE_IMAGES)) expect(fs.existsSync(path.join(process.cwd(), 'public', image)), image).toBe(true);
+  });
+  it('la table du tournoi se joue dans le stade', () => {
+    const arena = parseTmj(JSON.parse(lire('public/assets/maps/arena.tmj').toString('utf-8')));
+    expect(arena.objects.find((o) => o.type === 'table')!.properties.stageId).toBe('stade');
+  });
+  it('le monde n’affiche que des décors présents dans leur planche', () => {
+    for (const salle of ['monde', 'cabane']) {
+      const map = parseTmj(JSON.parse(lire(`public/assets/maps/${salle}.tmj`).toString('utf-8')));
+      const decors = map.objects.filter((o) => o.type === 'decor');
+      expect(decors.length).toBeGreaterThan(10);
+      for (const o of decors) {
+        const s = String(o.properties.sheet);
+        const tags = JSON.parse(lire(`public/assets/sprites/${s}/${s}.json`).toString('utf-8')).tags;
+        expect(tags[String(o.properties.tag)], `${s}/${o.properties.tag}`).toBeTruthy();
       }
     }
   });

@@ -18,7 +18,8 @@ export type FighterId =
   | 'cortana'
   | 'gates';
 
-export type StageId = 'redmond_cathedral' | 'openspace' | 'datacenter' | 'windows_rack';
+export type StageId = 'redmond_cathedral' | 'openspace' | 'datacenter' | 'windows_rack'
+  | 'cathedrale_noyau' | 'sanctuaire' | 'stade' | 'champ_de_bugs';
 
 export type GameMode = 'arcade' | 'versus' | 'bonus_rack';
 

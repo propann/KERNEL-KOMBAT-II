@@ -1,0 +1,116 @@
+{
+ "items": {
+  "cathedrale_noyau": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "cathedrale_systeme": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "sanctuaire": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "temple_linux": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "temple_windows": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "root_cafe": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "hall": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "labo": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "tournoi": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "parc": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "terres_libres": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "empire": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "pont_compilation": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "pont_runtime": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "route_01": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  },
+  "escalier": {
+   "tuiles": [
+    6,
+    1
+   ],
+   "z": "y-sort"
+  }
+ }
+}

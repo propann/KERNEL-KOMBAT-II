@@ -194,8 +194,8 @@ Jouable depuis Solo rapide → **Mode Arcade**. Logique dans `src/shared/arcadeR
 
 ### Écarts et manques
 
-- **Arènes** : la salle Cisco utilise la salle serveurs, le toit du campus utilise la cathédrale de
-  Redmond. L'écran VS et l'arène affichent le nom du décor réellement utilisé. Pas de nuit d'orage.
+- **Arènes** : la salle Cisco utilise la salle serveurs, le toit du campus utilise le Sanctuaire
+  du Scripteur Ultime. L'écran VS et l'arène affichent le nom du décor réellement utilisé. Pas de nuit d'orage.
 - **Linus « Kernel Panic »** : son nom, ses PV, sa phase 2 et son bonus × 1,12 sont là ; il garde les
   images de Linus, sans la taille ni les flammes.
 - **Fins** : portrait du perso à la place des illustrations, texte fixe, pas de crédits (aucun texte fourni).
