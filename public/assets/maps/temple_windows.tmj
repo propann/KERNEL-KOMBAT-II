@@ -1166,28 +1166,6 @@
           ]
         },
         {
-          "id": 5,
-          "type": "decor",
-          "x": 416,
-          "y": 160,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_monde"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "prop_r3c1"
-            }
-          ]
-        },
-        {
           "id": 6,
           "type": "sign",
           "x": 416,
@@ -1201,336 +1179,6 @@
               "name": "text",
               "type": "string",
               "value": "Temple Windows — cathédrale au nord"
-            }
-          ]
-        },
-        {
-          "id": 7,
-          "type": "decor",
-          "x": 416,
-          "y": 40,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "portail_bleu"
-            }
-          ]
-        },
-        {
-          "id": 8,
-          "type": "decor",
-          "x": 448,
-          "y": 210,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "autel_bleu"
-            }
-          ]
-        },
-        {
-          "id": 9,
-          "type": "decor",
-          "x": 290,
-          "y": 210,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "bassin"
-            }
-          ]
-        },
-        {
-          "id": 10,
-          "type": "decor",
-          "x": 606,
-          "y": 210,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "bassin"
-            }
-          ]
-        },
-        {
-          "id": 11,
-          "type": "decor",
-          "x": 128,
-          "y": 110,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "banniere_b"
-            }
-          ]
-        },
-        {
-          "id": 12,
-          "type": "decor",
-          "x": 768,
-          "y": 110,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "banniere_b"
-            }
-          ]
-        },
-        {
-          "id": 13,
-          "type": "decor",
-          "x": 128,
-          "y": 420,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "lanterne_b"
-            }
-          ]
-        },
-        {
-          "id": 14,
-          "type": "decor",
-          "x": 768,
-          "y": 420,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "lanterne_b"
-            }
-          ]
-        },
-        {
-          "id": 15,
-          "type": "decor",
-          "x": 190,
-          "y": 500,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "coffre_b"
-            }
-          ]
-        },
-        {
-          "id": 16,
-          "type": "decor",
-          "x": 706,
-          "y": 500,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "ecran"
-            }
-          ]
-        },
-        {
-          "id": 17,
-          "type": "decor",
-          "x": 448,
-          "y": 330,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "tapis_b"
-            }
-          ]
-        },
-        {
-          "id": 18,
-          "type": "decor",
-          "x": 290,
-          "y": 110,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "bougies"
-            }
-          ]
-        },
-        {
-          "id": 19,
-          "type": "decor",
-          "x": 606,
-          "y": 110,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "bougies"
-            }
-          ]
-        },
-        {
-          "id": 20,
-          "type": "decor",
-          "x": 64,
-          "y": 70,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "jardiniere"
-            }
-          ]
-        },
-        {
-          "id": 21,
-          "type": "decor",
-          "x": 832,
-          "y": 70,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "props_temple_bleu"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "jardiniere"
             }
           ]
         },
@@ -1555,9 +1203,1023 @@
               "value": "master-windows"
             }
           ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 23,
+          "type": "decor",
+          "x": 448,
+          "y": 190,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "autel_bleu"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 171
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "28,52,200,175"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 24,
+          "type": "decor",
+          "x": 258,
+          "y": 180,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "statue_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 97
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "52,28,152,203"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 25,
+          "type": "decor",
+          "x": 638,
+          "y": 180,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "statue_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 97
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "52,28,152,203"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 26,
+          "type": "decor",
+          "x": 338,
+          "y": 220,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "bassin"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 76
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "57,58,140,169"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 27,
+          "type": "decor",
+          "x": 558,
+          "y": 220,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "bassin"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 76
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "57,58,140,169"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 28,
+          "type": "decor",
+          "x": 158,
+          "y": 150,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "banniere_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 65
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "82,52,126,195"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 29,
+          "type": "decor",
+          "x": 738,
+          "y": 150,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "banniere_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 65
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "82,52,126,195"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 30,
+          "type": "decor",
+          "x": 68,
+          "y": 170,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "colonne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 58
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "80,20,96,214"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 31,
+          "type": "decor",
+          "x": 828,
+          "y": 170,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "colonne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 58
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "80,20,96,214"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 32,
+          "type": "decor",
+          "x": 338,
+          "y": 300,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "bougies"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 49
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "59,68,137,129"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 33,
+          "type": "decor",
+          "x": 558,
+          "y": 300,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "bougies"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 49
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "59,68,137,129"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 34,
+          "type": "decor",
+          "x": 188,
+          "y": 320,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "lanterne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 38
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "78,44,97,185"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 35,
+          "type": "decor",
+          "x": 708,
+          "y": 320,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "lanterne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 38
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "78,44,97,185"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 36,
+          "type": "decor",
+          "x": 68,
+          "y": 350,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "colonne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 58
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "80,20,96,214"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 37,
+          "type": "decor",
+          "x": 828,
+          "y": 350,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "colonne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 58
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "80,20,96,214"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 38,
+          "type": "decor",
+          "x": 190,
+          "y": 460,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "ecran"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 73
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "36,58,172,155"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 39,
+          "type": "decor",
+          "x": 706,
+          "y": 460,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "coffre_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 63
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "42,75,173,132"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 40,
+          "type": "decor",
+          "x": 318,
+          "y": 420,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "banc_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 82
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "25,88,206,105"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 41,
+          "type": "decor",
+          "x": 578,
+          "y": 420,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "banc_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 82
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "25,88,206,105"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 42,
+          "type": "decor",
+          "x": 68,
+          "y": 530,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "colonne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 58
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "80,20,96,214"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 43,
+          "type": "decor",
+          "x": 828,
+          "y": 530,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "colonne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 58
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "80,20,96,214"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 44,
+          "type": "decor",
+          "x": 358,
+          "y": 530,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "lanterne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 38
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "78,44,97,185"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 45,
+          "type": "decor",
+          "x": 538,
+          "y": 530,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "lanterne_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 38
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "78,44,97,185"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 46,
+          "type": "decor",
+          "x": 148,
+          "y": 540,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "jardiniere"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 65
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "46,90,192,154"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 47,
+          "type": "decor",
+          "x": 748,
+          "y": 540,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "jardiniere"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 65
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "46,90,192,154"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
+            }
+          ]
+        },
+        {
+          "name": "",
+          "rotation": 0,
+          "visible": true,
+          "id": 48,
+          "type": "decor",
+          "x": 448,
+          "y": 330,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "sheet",
+              "type": "string",
+              "value": "props_temple_bleu"
+            },
+            {
+              "name": "tag",
+              "type": "string",
+              "value": "tapis_b"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 120
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "31,80,194,145"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "sol"
+            }
+          ]
         }
       ]
     }
   ],
-  "nextobjectid": 23
+  "nextobjectid": 49
 }

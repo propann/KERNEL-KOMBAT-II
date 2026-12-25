@@ -13,7 +13,7 @@ describe('parseTmj (cartes E1)', () => {
     expect(map.width).toBe(36);
     expect(map.height).toBe(24);
     expect(map.tileW).toBe(32);
-    expect(map.layers.map((l) => l.name)).toEqual(['ground', 'walls', 'collision']);
+    expect(map.layers.map((l) => l.name)).toEqual(['ground', 'architecture', 'collision']);
     for (const l of map.layers) expect(l.data.length).toBe(36 * 24);
     const doors = map.objects.filter((o) => o.type === 'door');
     expect(doors).toHaveLength(3);
@@ -42,10 +42,11 @@ describe('parseTmj (cartes E1)', () => {
       expect(rect.sy + rect.sh, `GID ${gid} hors hauteur de ${source}`).toBeLessThanOrEqual(tsj.imageheight);
     }
 
-    const collides = raw.tiles.flatMap((tile: { id: number; properties?: { name: string; value: unknown }[] }) =>
-      tile.properties?.some((p) => p.name === 'collides' && p.value === true) ? [firstgid + tile.id] : [],
-    );
-    expect(collides).toEqual([4]);
+    const murs = map.layers.find((l) => l.name === 'architecture')!.data;
+    const solide = map.layers.find((l) => l.name === 'collision')!.data;
+    expect(murs.some(Boolean)).toBe(true);
+    // Un mur dessiné bloque, et un bloc solide se voit : aucun mur invisible dans le hall.
+    expect(murs.map(Boolean)).toEqual(solide.map(Boolean));
     expect(map.layers.find((l) => l.name === 'ground')!.data.every(Boolean)).toBe(true);
   });
 

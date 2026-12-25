@@ -6066,16 +6066,6 @@
               "value": "distributeur"
             },
             {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 46
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "60,37,136,199"
-            },
-            {
               "name": "solidWidth",
               "type": "int",
               "value": 44
@@ -6084,6 +6074,21 @@
               "name": "solidDepth",
               "type": "int",
               "value": 38
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 60
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "60,37,136,199"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ]
         },
@@ -6281,16 +6286,6 @@
               "value": "baie_reseau"
             },
             {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 62
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "45,46,166,190"
-            },
-            {
               "name": "solidWidth",
               "type": "int",
               "value": 54
@@ -6299,6 +6294,21 @@
               "name": "solidDepth",
               "type": "int",
               "value": 45
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 77
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "45,46,166,190"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ]
         },
@@ -6323,16 +6333,6 @@
               "value": "baie_serveur"
             },
             {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 62
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "35,33,185,203"
-            },
-            {
               "name": "solidWidth",
               "type": "int",
               "value": 54
@@ -6341,6 +6341,21 @@
               "name": "solidDepth",
               "type": "int",
               "value": 45
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 80
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "35,33,185,203"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ]
         },
@@ -6946,16 +6961,6 @@
               "value": "distributeur_1"
             },
             {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 46
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "75,34,149,184"
-            },
-            {
               "name": "solidWidth",
               "type": "int",
               "value": 40
@@ -6964,6 +6969,21 @@
               "name": "solidDepth",
               "type": "int",
               "value": 36
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 71
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "75,34,149,184"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ],
           "id": 62
@@ -7030,16 +7050,6 @@
               "value": "flipper_1"
             },
             {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 54
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "75,0,145,256"
-            },
-            {
               "name": "solidWidth",
               "type": "int",
               "value": 45
@@ -7048,6 +7058,21 @@
               "name": "solidDepth",
               "type": "int",
               "value": 42
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 65
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "75,43,145,213"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ],
           "id": 64
@@ -7114,16 +7139,6 @@
               "value": "poste_tv"
             },
             {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 65
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "11,0,202,244"
-            },
-            {
               "name": "solidWidth",
               "type": "int",
               "value": 56
@@ -7132,6 +7147,21 @@
               "name": "solidDepth",
               "type": "int",
               "value": 39
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 79
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "11,44,202,200"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ],
           "id": 66

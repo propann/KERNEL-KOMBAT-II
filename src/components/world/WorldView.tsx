@@ -17,6 +17,7 @@ import { soundEngine } from '../../engine/soundEngine.ts';
 import { roomMusic } from '../../shared/world/roomMusic.ts';
 import { parseTmj, parseTsj, tileSrcRect, clientWalkable, clientCollision, type ClientMap } from '../../shared/world/tmj.ts';
 import { worldAvatarFrame } from '../../shared/spritesManifest.ts';
+import { ACTOR_H, actorFrameSize } from '../../shared/world/actorScale.ts';
 import { playerAvatarSheet } from '../../shared/playerAvatars.ts';
 import type { UserProfile } from '../../types/multiplayer.ts';
 import { TableBattleScreenV2 } from './TableBattleScreenV2.tsx';
@@ -91,8 +92,6 @@ const RUN = 150;
 const SEND_HZ = 15;
 const VIEW_WIDTH = 960;
 const VIEW_HEIGHT = 600;
-const NPC_H = 68;
-const AVATAR_H = 80;
 
 export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure, sheetOpen = false, settings, onSettings, audioEnabled, onToggleAudio }: {
   token: string; user: UserProfile; onLogout: () => void; onOpenSheet?: () => void; onOpenAdventure?: () => void;
@@ -537,8 +536,6 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       if (!loaded) return;
       const { map, tsj, img, foodPoints, crops } = loaded;
       const cafe = map.roomId === 'central_hall';
-      const playerHeight = AVATAR_H;
-      const npcHeight = NPC_H;
       const inventory = foodRef.current;
       const visiblePoints = foodPoints.filter(p => p.kind !== 'ramassage' || !inventory?.claimed.includes(p.id));
       const nearest = meNow && !seatedNow && inventory
@@ -707,7 +704,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         ...decorList.map((d) => ({ y: d.depth, kind: 'decor' as const, d })),
         ...map.objects.filter(o => o.type === 'arcade')
           .map(o => ({ y: o.y + o.height, kind: 'arcade' as const, o })),
-        ...(cafe ? map.objects.filter(o => o.type === 'seat').map(o => ({ y: o.y, kind: 'chair' as const, o })) : []),
+        ...map.objects.filter(o => o.type === 'seat').map(o => ({ y: o.y, kind: 'chair' as const, o })),
         ...npcList.map((n) => ({ y: n.y, kind: 'npc' as const, n })),
         ...monsters.map((point) => ({ y: point.y, kind: 'monster' as const, point })),
         ...vendors.map((point) => ({ y: point.y - (cafe ? 80 : 96), kind: 'vendor' as const, x: point.x - 20 })),
@@ -726,7 +723,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           // Ignore la tranche du meuble voisin présente à gauche de la case source.
           if (sheet && sprite) {
             drawCafeContactShadow(ctx, a.o.x, a.o.y, 26);
-            drawSpriteFrame(ctx, sheet, sprite.from, a.o.x - 15, a.o.y - 42, 30, 42, [98, 45, 138, 199]);
+            drawSpriteFrame(ctx, sheet, sprite.from, a.o.x - 18, a.o.y - 50, 36, 50, [98, 45, 138, 199]);
           }
           continue;
         }
@@ -736,14 +733,15 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           const x = Math.round(a.point.x), y = Math.round(a.point.y);
           if (sheet) {
             const f = worldAvatarFrame(sheet.manifest, {dir: 'down', anim: 'idle', facing: undefined, now});
-            drawSpriteFrame(ctx, sheet, f, x - 24, y - 48, 48, 48);
+            const size = actorFrameSize(sheet.manifest);
+            drawSpriteFrame(ctx, sheet, f, Math.round(x - size.w / 2), y - size.h, size.w, size.h);
           }
           ctx.textAlign = 'center';
           ctx.font = 'bold 10px monospace';
           ctx.strokeStyle = '#101118'; ctx.lineWidth = 3;
-          ctx.strokeText(mob.name, x, y - 54);
+          ctx.strokeText(mob.name, x, y - ACTOR_H - 6);
           ctx.fillStyle = masterFor(a.point.monster) ? '#fbbf24' : '#fda4af';
-          ctx.fillText(mob.name, x, y - 54);
+          ctx.fillText(mob.name, x, y - ACTOR_H - 6);
           continue;
         }
         if (a.kind === 'arcade') {
@@ -753,7 +751,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           const sprite = sheet?.manifest.tags.idle;
           if (sheet && sprite) {
             // Le sprite est plus haut que l’emprise ; les pieds restent au point d’interaction.
-            const size = Math.max(48, Math.round(o.width * 1.5));
+            const size = Math.max(110, Math.round(o.width * 1.5));
             drawSpriteFrame(ctx, sheet, sprite.from, cx - size / 2, foot - size, size, size);
           } else {
             ctx.fillStyle = '#1e293b'; ctx.fillRect(o.x, o.y, o.width, o.height);
@@ -764,7 +762,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         if (a.kind === 'vendor') {
           const sheet = sheetsRef.current.get(CAFE_VENDOR.sheet);
           const frame = sheet?.manifest.tags[CAFE_VENDOR.tag];
-          const h = cafe ? 67 : 44;
+          const h = sheet ? actorFrameSize(sheet.manifest).h : ACTOR_H;
           if (sheet && frame) drawSpriteFrame(ctx, sheet, frame.from, a.x - Math.round(h / 2), a.y - h, h, h);
           ctx.fillStyle = '#17251e';
           ctx.fillRect(a.x - 25, a.y - h - 14, 50, 12);
@@ -780,8 +778,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           const px = Math.round(a.n.o.x), py = Math.round(a.n.o.y);
           if (sheet) {
             const fi = worldAvatarFrame(sheet.manifest, { dir: 'down', anim: 'idle', facing: undefined, now });
-            const scale = npcHeight / sheet.manifest.frameH;
-            drawSpriteFrame(ctx, sheet, fi, Math.round(px - (sheet.manifest.frameW * scale) / 2), Math.round(py - sheet.manifest.frameH * scale), Math.round(sheet.manifest.frameW * scale), Math.round(sheet.manifest.frameH * scale));
+            const size = actorFrameSize(sheet.manifest);
+            drawSpriteFrame(ctx, sheet, fi, Math.round(px - size.w / 2), py - size.h, size.w, size.h);
           } else {
             ctx.fillStyle = '#475569';
             ctx.fillRect(px - 10, py - 24, 20, 24);
@@ -789,7 +787,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           ctx.fillStyle = '#7dd3fc';
           ctx.font = 'bold 10px monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(a.n.persona.name, px, py - (sheet ? npcHeight + 6 : 30));
+          ctx.fillText(a.n.persona.name, px, py - (sheet ? ACTOR_H + 6 : 30));
           continue;
         }
         const p = a.p;
@@ -803,29 +801,16 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           const facing = seated ? (String(seatObj!.properties.facing) === 'left' ? 'left' : 'right') : undefined;
           const anim = p.id === user.id && arcadeOpenRef.current ? 'type' : p.anim;
           const fi = worldAvatarFrame(sheet.manifest, { dir: p.dir, anim, facing, now });
-          const scale = playerHeight / sheet.manifest.frameH;
-          if (seated && !cafe) {
-            // chaise séparée du sprite
-            ctx.fillStyle = '#7c4a1e';
-            ctx.fillRect(Math.round(px) - 13, Math.round(py) - 20, 26, 8); // dossier
-            ctx.fillStyle = '#5b3416';
-            ctx.fillRect(Math.round(px) - 13, Math.round(py) - 12, 26, 12); // assise
-          }
-          drawSpriteFrame(ctx, sheet, fi, Math.round(px - (sheet.manifest.frameW * scale) / 2), Math.round(py - sheet.manifest.frameH * scale), Math.round(sheet.manifest.frameW * scale), Math.round(sheet.manifest.frameH * scale));
+          const size = actorFrameSize(sheet.manifest);
+          drawSpriteFrame(ctx, sheet, fi, Math.round(px - size.w / 2), Math.round(py) - size.h, size.w, size.h);
         } else {
-          if (seated && !cafe) {
-            ctx.fillStyle = '#7c4a1e';
-            ctx.fillRect(Math.round(px) - 13, Math.round(py) - 20, 26, 8);
-            ctx.fillStyle = '#5b3416';
-            ctx.fillRect(Math.round(px) - 13, Math.round(py) - 12, 26, 12);
-          }
           ctx.fillStyle = p.id === user.id ? '#fbbf24' : '#38bdf8';
           ctx.fillRect(px - 12, py - 28, 24, 28);
         }
         ctx.font = '10px monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = p.id === user.id ? '#fde68a' : '#e2e8f0';
-        ctx.fillText(p.displayName ?? p.name, px, py - (sheet ? playerHeight + 6 : 34));
+        ctx.fillText(p.displayName ?? p.name, px, py - (sheet ? ACTOR_H + 6 : 34));
       }
 
 
@@ -907,7 +892,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
     const player = pickPlayer({ x: e.clientX, y: e.clientY }, {
       box: e.currentTarget.getBoundingClientRect(), canvas: e.currentTarget,
       world: { width: map.width * map.tileW, height: map.height * map.tileH },
-      center: selfRef.current, playerHeight: map.roomId === 'central_hall' ? 80 : AVATAR_H,
+      center: selfRef.current, playerHeight: ACTOR_H,
     }, drawn);
     if (!player) return;
     e.preventDefault();

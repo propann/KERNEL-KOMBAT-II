@@ -2493,7 +2493,17 @@
             {
               "name": "renderWidth",
               "type": "int",
-              "value": 68
+              "value": 65
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "49,44,153,198"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ]
         },
@@ -2520,7 +2530,17 @@
             {
               "name": "renderWidth",
               "type": "int",
-              "value": 94
+              "value": 139
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "20,43,212,198"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ]
         },
@@ -2547,7 +2567,17 @@
             {
               "name": "renderWidth",
               "type": "int",
-              "value": 68
+              "value": 59
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "65,31,128,218"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ]
         },
@@ -2570,6 +2600,21 @@
               "name": "tag",
               "type": "string",
               "value": "pilier_lierre"
+            },
+            {
+              "name": "renderWidth",
+              "type": "int",
+              "value": 71
+            },
+            {
+              "name": "renderCrop",
+              "type": "string",
+              "value": "81,33,110,217"
+            },
+            {
+              "name": "renderLayer",
+              "type": "string",
+              "value": "y-sort"
             }
           ]
         },

@@ -703,6 +703,15 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 
 - [ ] Recette navigation RPG : spawn du Sanctuaire hors porte retour, couverture des 16 salles et trajet complet Hall → Sanctuaire → Hall. Voir [RECETTE-NAVIGATION-RPG](RECETTE-NAVIGATION-RPG.md). CI et recette réelle à faire.
 
+### [~] Échelle unique du monde (`tache/echelle-monde`)
+- **Fait** : un personnage debout mesure 70 px partout (`src/shared/world/actorScale.ts`), planches joueurs affichées
+  pixel pour pixel ; une seule table de tailles pour les décors (`tools/echelle_monde.py`, option `--check`), cadrage
+  automatique sur la silhouette ; hall, labo, temples, cathédrales, arène et sanctuaire remeublés avec les planches propres.
+- **Écarté** : `props_cathedrale_or` (jeu de tuiles pris pour des meubles) et les cases coupées de `mobilier_salon`
+  (canapé, table de réunion, tableau blanc, écran stats, bureau) et d’`objets_arcade` (canapé, réception, étagère).
+- **Reste** : recette en navigateur ; collisions du mobilier hors Root Café (on traverse les meubles, comme avant) ;
+  façades du parvis ; taille des combattants dans l’arène de combat.
+
 ### [~] Root Café — cloisons et sols (`tache/rpg-salon-architecture`)
 
 - [x] Dessiner les profils du mobilier et des accessoires latéraux. Deux planches sources RGBA, 24 variantes au total, avec coordonnées et SHA-256 dans [l’index des planches](../assets-src/planches-violettes/2026-12-19/root-cafe/INDEX.json).

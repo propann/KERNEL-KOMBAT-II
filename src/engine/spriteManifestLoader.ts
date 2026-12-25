@@ -39,6 +39,10 @@ export function drawSpriteFrame(
   const f = frameAt(sheet.manifest, i);
   const [x, y, w, h] = crop && crop[0] >= 0 && crop[1] >= 0 && crop[2] > 0 && crop[3] > 0
     && crop[0] + crop[2] <= f.w && crop[1] + crop[3] <= f.h ? crop : [0, 0, f.w, f.h];
-  ctx.imageSmoothingEnabled = false;
+  // Forte réduction (planches 256 px affichées à 60 px) : sans lissage, un pixel sur quatre
+  // est gardé au hasard et les contours grouillent. À l'échelle 1 et au-delà, pixels nets.
+  ctx.imageSmoothingEnabled = dw < w * 0.75;
+  if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(sheet.image, f.x + x, f.y + y, w, h, dx, dy, dw, dh);
+  ctx.imageSmoothingEnabled = false;
 }

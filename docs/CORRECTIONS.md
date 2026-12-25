@@ -106,6 +106,9 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
   route). Elle s'efface après 1,5 s de combat, à chaque manche ; celles de fin restent.
 - [x] 🟠 **Barre et menu du monde par-dessus l'arène** : ils cachaient les jauges, le chrono et le
   terminal. L'arène couvre maintenant le monde, qui ne reçoit plus ni clic ni focus (`inert`).
+- [x] 🟠 **Joueurs et mobilier sans échelle commune** : un distributeur mesurait 23 px au hall et 57 px au café, un cristal
+  195 px au temple, pour un joueur de 55 px. 👉 référence unique de 70 px, `tools/echelle_monde.py` (25/12/2026).
+- [ ] 🟡 **Mobilier traversable hors du Root Café** : seules les salles en `furnitureCollision: precise` ont des meubles solides.
 - [ ] 🟠 **Combattants trop petits dans l'arène** (~70 px sur un écran de 900) : à revoir avec le
   passage aux cases de 128 px (`SPRITES.md` § 1).
 - [ ] 🟡 **Décors avec du texte incrusté** (« SUDO FIST », « ROUND 1 » sur les bords) : refaire
