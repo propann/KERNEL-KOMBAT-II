@@ -33,6 +33,7 @@ Commencer par la **Vision**, puis aller directement à la partie qui te concerne
 | [DONNEES_PERSONNELLES.md](DONNEES_PERSONNELLES.md) | Ce qu'on garde sur les joueurs, mot de passe oublié, suppression de compte. |
 | [LICENCE.md](LICENCE.md) | Choisir la licence du code et des images (décision à prendre). |
 | [RESEAU.md](RESEAU.md) | Le multijoueur actuel, le déploiement Coolify et le domaine `www.kernel-kombat-ii.duckdns.org`. |
+| [RECETTE-INTEGRATION-2026-12-25.md](RECETTE-INTEGRATION-2026-12-25.md) | La recette du candidat du 24/12 : ce qui est prouvé, ce qui ne l'est pas, le SHA promu. |
 | [../COOLIFY.md](../COOLIFY.md) | La fiche courte de création du service sur Coolify. |
 
 ## Fabriquer les graphismes et les sons
@@ -49,6 +50,8 @@ Commencer par la **Vision**, puis aller directement à la partie qui te concerne
 Le dossier [`images/`](images/) contient les visuels du README principal : captures réelles
 du jeu (combat, sélection), galerie des sprites tels qu'ils sont en jeu, aperçu des arènes.
 Pour les refaire, prendre de nouvelles captures du jeu en 1600 × 900.
+Les captures de recette sont rangées par date, par exemple
+[`images/recette-2026-12-25/`](images/recette-2026-12-25/) pour la recette d'intégration du 24/12.
 
 ## Tenir la doc à jour
 
