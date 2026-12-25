@@ -1304,12 +1304,12 @@
             {
               "name": "targetRoom",
               "type": "string",
-              "value": "temple_windows"
+              "value": "monde"
             },
             {
               "name": "targetSpawn",
               "type": "string",
-              "value": "from_cathedrale"
+              "value": "from_cathedrale_windows"
             }
           ]
         },

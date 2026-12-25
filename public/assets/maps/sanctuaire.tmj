@@ -870,7 +870,7 @@
             {
               "name": "targetRoom",
               "type": "string",
-              "value": "cathedrale_linux"
+              "value": "monde"
             },
             {
               "name": "targetSpawn",

@@ -72,7 +72,7 @@ export function WorldHudDialog({ panel, onClose, children }: { panel: WorldPanel
 }
 
 const doorNames: Record<string, string> = {
-  central_hall: 'Root Café', hall: 'Hall d’accueil', linux_lab: 'Labo Linux', park: 'Parc des Daemons',
+  monde: 'Le monde extérieur', central_hall: 'Root Café', hall: 'Hall d’accueil', linux_lab: 'Labo Linux', park: 'Parc des Daemons',
   arena: 'Carrefour du tournoi', temple_linux: 'Temple Linux', temple_windows: 'Temple Windows',
   cathedrale_linux: 'Cathédrale du Noyau', cathedrale_windows: 'Cathédrale du Système',
   sanctuaire: 'Sanctuaire', parvis: 'Parvis du campus', mine: 'Mine du campus',
@@ -91,8 +91,7 @@ export function WorldRoomMap({ map, position }: { map?: ClientMap; position: { x
   </div>;
 }
 
-// Plan de navigation : le poster illustré reste une référence artistique,
-// mais la ceinture ci-dessous représente les connexions réellement jouables.
+// Plan de navigation : la ceinture des routes, puis le monde illustré (salle « monde »).
 function CampusOverview({ roomId }: { roomId?: string }) {
   const zone = (id: string, label: string, detail: string) => <div aria-current={roomId === id ? 'location' : undefined}
     className={'min-w-0 rounded-lg border px-2 py-3 text-center ' + (roomId === id
@@ -131,9 +130,10 @@ function CampusOverview({ roomId }: { roomId?: string }) {
         <div className="rounded border border-slate-700 p-2"><strong className="text-amber-200">Parc</strong><p className="mt-1 text-slate-300">Accès Est et Sud</p></div>
       </div>
     </div>
-    <details className="rounded border border-slate-700 p-3 text-sm text-slate-300">
-      <summary className="cursor-pointer">Carte illustrée du campus</summary>
-      <img src="/assets/sprites/carte_monde/sheet.png" alt="Poster historique du campus autour du Root Café" width={256} height={192} className="mx-auto mt-3 h-auto w-full max-w-[32rem] object-contain [image-rendering:pixelated]" />
+    <details open className="rounded border border-slate-700 p-3 text-sm text-slate-300">
+      <summary className="cursor-pointer">Le monde extérieur</summary>
+      <img src="/assets/maps/tilesets/monde.webp" alt="Carte du monde : cathédrales, temples, sanctuaire, parc et Root Café" width={1536} height={1024} className="mx-auto mt-3 h-auto w-full object-contain" />
+      <p className="mt-2 text-xs">Chaque bâtiment s’ouvre sur ce monde : sors du Root Café par le bas pour y marcher.</p>
     </details>
   </section>;
 }
@@ -143,7 +143,8 @@ function RoomPlan({ map, position }: { map: ClientMap; position: { x: number; y:
   const h = map.height * map.tileH;
   const doors = map.objects.filter(o => o.type === 'door');
   const monsters = map.objects.filter(o => o.type === 'route_monster');
-  const collisions = map.layers.find(layer => layer.name === 'collision');
+  const illustree = map.roomId === 'monde'; // la carte est un dessin : on le montre au lieu du quadrillage
+  const collisions = illustree ? undefined : map.layers.find(layer => layer.name === 'collision');
   const walls = collisions?.data.map((gid, i) => {
     if (!gid) return '';
     const x = (i % collisions.width) * map.tileW;
@@ -159,6 +160,7 @@ function RoomPlan({ map, position }: { map: ClientMap; position: { x: number; y:
         className="block h-auto max-h-[50dvh] w-full rounded-md border border-slate-600 bg-[#0a1e2c]">
         <defs><pattern id="world-hud-map-grid" width={map.tileW} height={map.tileH} patternUnits="userSpaceOnUse"><path d={'M0 ' + map.tileH + 'V0H' + map.tileW} fill="none" stroke="#28485b" strokeWidth="1.5" /></pattern></defs>
         <rect width={w} height={h} fill="url(#world-hud-map-grid)" />
+        {illustree && <image href="/assets/maps/tilesets/monde.webp" width={w} height={h} />}
         <path d={walls} fill="#293448" />
         {map.furniture?.map((f, i) => <rect key={i} x={f.left} y={f.top} width={f.right - f.left} height={f.bottom - f.top} fill="#a88259" />)}
         {doors.map((d, i) => {

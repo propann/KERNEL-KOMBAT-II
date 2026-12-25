@@ -3,7 +3,7 @@
 docs/CARTES.md + docs/FORMAT-MONDE-PARC-2026-12-16.md :
 - proprietes de carte : roomId, displayName, music, zone (outdoor/building/temple/cathedral)
 - calque objects present ; types connus uniquement
-- portes reciproques + spawn cible existe ; spawn "default" dans hall et central_hall
+- portes reciproques (ou sortie vers "monde") + spawn cible existe ; spawn "default" dans hall et central_hall
 - tables : 2 sieges (1 si kind=bot), table_screen, tableId unique, prefixe = roomId
 - aucun spawn/siege sur tuile collides (propriete tileset ou calque collision)
 - roomId dans l'enum RoomId du protocole (src/shared/protocol/messages.ts)
@@ -167,7 +167,8 @@ def main():
     for room_id, data in maps.items():
         for did, target, tspawn in data['doors']:
             if target in maps:
-                back = [d for d in maps[target]['doors'] if d[1] == room_id]
+                # sortir d'un bâtiment mène dehors, même si on y est entré par un raccourci
+                back = [d for d in maps[target]['doors'] if d[1] in (room_id, 'monde')]
                 if not back:
                     errors.append(f'{room_id}: porte {did!r} vers {target} sans porte retour')
 

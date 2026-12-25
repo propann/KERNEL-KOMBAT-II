@@ -12,6 +12,7 @@ export const ROOM_MUSIC: Record<string, MusicTrack> = {
   cathedrale_windows: 'pierre_neon',
   sanctuaire: 'fantome_bsod',        // Le Fantôme BSOD (boss final)
   arena: 'double_credit',             // Carrefour — Double crédit
+  monde: 'bugs',                      // Extérieur — Balade parmi les bugs
   aventure: 'lounge',
   aventure_parc: 'bugs',
   aventure_temple: 'boss',

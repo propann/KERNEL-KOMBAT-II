@@ -26,7 +26,7 @@ it('affiche la vraie salle, ses portes et le repère du joueur', () => {
   const html = renderToStaticMarkup(createElement(WorldRoomMap, { map, position: { x: 288, y: 120 } }));
   expect(html).toContain(map.displayName);
   expect(html).toContain('data-player-marker="true" cx="288" cy="120"');
-  expect(html).toContain('Parc des Daemons');
+  expect(html).toContain('Le monde extérieur');
   expect(html).toContain('Carte du monde');
 });
 

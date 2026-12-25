@@ -23,8 +23,8 @@ export const SCREEN_IMAGES = {
 } as const;
 
 export const STAGE_IMAGES: Record<StageId, string> = {
-  redmond_cathedral: '/assets/stages/redmond_cathedral.jpg',
-  openspace: '/assets/stages/openspace.jpg',
+  redmond_cathedral: '/assets/stages/stage_cathedrale_cyber.jpg',
+  openspace: '/assets/stages/stage_bureau_couchant.jpg',
   datacenter: '/assets/stages/datacenter.jpg',
-  windows_rack: '/assets/stages/windows_rack.jpg',
+  windows_rack: '/assets/stages/stage_neon_datacenter.jpg',
 };

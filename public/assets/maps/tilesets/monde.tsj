@@ -1,0 +1,1 @@
+{"type": "tileset", "name": "monde", "version": "1.10", "tilewidth": 32, "tileheight": 32, "columns": 144, "tilecount": 13824, "image": "monde.webp", "imagewidth": 4608, "imageheight": 3072, "margin": 0, "spacing": 0}

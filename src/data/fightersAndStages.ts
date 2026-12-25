@@ -28,7 +28,7 @@ export const STAGES: StageProfile[] = [
     name: 'REDMOND CATHEDRAL',
     subtitle: 'Stage Final — Mainframe Sacré',
     location: 'Cathédrale Serveur',
-    description: 'Vitraux Tux, baies serveurs, bougies allumées, bancs gothiques et PC CRT en BSOD.',
+    description: 'Vitraux bleus, baies serveurs, colonnes de marbre et trône lumineux.',
     accentColor: '#a855f7',
   },
   {
@@ -36,7 +36,7 @@ export const STAGES: StageProfile[] = [
     name: 'OPEN SPACE & BUREAUX IT',
     subtitle: 'Étage 4 — Plateau DevOps',
     location: 'La Défense IT',
-    description: 'Baies vitrées, machine à café fumante, tableau VLAN et collègues qui acclament vos combos.',
+    description: 'Baies vitrées sur la ville au couchant, postes allumés et plantes vertes.',
     accentColor: '#38bdf8',
   },
   {

@@ -752,3 +752,8 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 ### [x] Grand tri des sprites (`tache/sprites-propres`, 25/12)
 - [Catalogue des 449 images utilisables](CATALOGUE-SPRITES.md) ; copies et originaux violets écartés sur le Bureau de GAMMA, avec un journal.
 - Liseré violet retiré des sprites du jeu, K.O. allongés de Red Hat et Stallman. Aucune règle de jeu changée.
+
+### [x] Le monde extérieur se parcourt à pied (`tache/sprites-propres`, 25/12)
+- Salle `monde` faite de la carte illustrée ; dix bâtiments s'ouvrent dessus. Voir [la carte du monde](CARTE-MONDE.md).
+- Trois arènes au bon décor, K.O. allongé de Linus, [commande pour le dessinateur](DESSINS-RESTANTS-MONDE.md) refaite.
+- Recette visuelle en jeu à faire.

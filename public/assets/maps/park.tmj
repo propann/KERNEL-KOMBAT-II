@@ -2240,12 +2240,12 @@
             {
               "name": "targetRoom",
               "type": "string",
-              "value": "hall"
+              "value": "monde"
             },
             {
               "name": "targetSpawn",
               "type": "string",
-              "value": "default"
+              "value": "from_park"
             }
           ]
         },

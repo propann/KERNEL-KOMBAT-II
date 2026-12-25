@@ -33,7 +33,7 @@ POSES = {
     "linus_atlas": dict(
         idle="linus_a:29 linus_a:30 linus_a:24 linus_a:30", jab="linus_a:24 linus_a:28c linus_a:26",
         attack="linus_a:26 linus_a:27 linus_e:23 linus_e:24 linus_e:25", shield="linus_a:13 linus_a:14 linus_a:15 linus_a:14",
-        hit="linus_a:8 linus_a:11", ko="linus_a:16 linus_a:17", victory="linus_a:4 linus_a:5 linus_a:3"),
+        hit="linus_ko:19 linus_ko:20", ko="linus_ko:23 linus_ko:24", victory="linus_a:4 linus_a:5 linus_a:3"),
     "stallman_atlas": dict(
         idle="stall_c:7 stall_d:28 stall_c:7 stall_c:25", jab="stall_c:4c stall_c:3", attack="stall_c:14c stall_c:15 stall_d:4 stall_c:22",
         shield="stall_d:10c stall_d:13 stall_d:16 stall_d:19", hit="stall_ko:13 stall_ko:19 stall_ko:2", ko="stall_ko:24 stall_ko:25 stall_ko:26",

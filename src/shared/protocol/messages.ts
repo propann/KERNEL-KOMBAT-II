@@ -18,6 +18,8 @@ export const RoomId = z.enum([
   'aventure', 'aventure_parc', 'aventure_temple',
   // Sanctuaire du Scripteur Ultime (boss final, île nord de la carte du monde)
   'sanctuaire',
+  // Le monde vu de l'extérieur : la carte illustrée, tous les bâtiments s'ouvrent dessus
+  'monde',
 ]);
 export const TableId = z.string().regex(/^[a-z_]+:\d+$/);
 export const BattleId = z.string().regex(/^b_\d+_[0-9a-f]{4}$/);

@@ -17,7 +17,7 @@ describe('parseTmj (cartes E1)', () => {
     for (const l of map.layers) expect(l.data.length).toBe(36 * 24);
     const doors = map.objects.filter((o) => o.type === 'door');
     expect(doors).toHaveLength(3);
-    expect(doors.map((d) => d.properties.targetRoom).sort()).toEqual(['linux_lab', 'park', 'parvis']);
+    expect(doors.map((d) => d.properties.targetRoom).sort()).toEqual(['linux_lab', 'monde', 'parvis']);
     expect(doors[0].properties.doorId).toBe('hall_south');
     expect(doors[0].properties.targetRoom).toBe('linux_lab');
     expect(map.objects.some((o) => o.type === 'spawn' && o.properties.spawnId === 'default')).toBe(true);
@@ -56,7 +56,7 @@ describe('parseTmj (cartes E1)', () => {
     const tables = map.objects.filter((o) => o.type === 'table');
     expect(tables.map((t) => t.properties.tableId)).toEqual(['linux_lab:1', 'linux_lab:2']);
     expect(map.objects.filter((o) => o.type === 'seat')).toHaveLength(4);
-    expect(map.objects.some((o) => o.type === 'door' && o.properties.targetRoom === 'hall')).toBe(true);
+    expect(map.objects.some((o) => o.type === 'door' && o.properties.targetRoom === 'monde')).toBe(true);
   });
 
   it('rejette un JSON invalide avec erreur claire', () => {

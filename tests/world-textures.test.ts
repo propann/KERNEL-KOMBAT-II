@@ -12,8 +12,13 @@ it.each(readdirSync(maps).filter(f => f.endsWith('.tmj')))('%s : sol sans trou e
   const { firstgid, source } = map.tilesetSources[0];
   const tsj = parseTsj(read(join(maps, source)));
   const png = readFileSync(join(maps, dirname(source), tsj.image));
-  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([tsj.imagewidth, tsj.imageheight]);
+  if (tsj.image.endsWith('.webp')) { // grande illustration : WebP avec perte (en-tête VP8)
+    expect(png.toString('latin1', 0, 4) + png.toString('latin1', 8, 16)).toBe('RIFFWEBPVP8 ');
+    expect([png.readUInt16LE(26) & 0x3fff, png.readUInt16LE(28) & 0x3fff]).toEqual([tsj.imagewidth, tsj.imageheight]);
+  } else {
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([tsj.imagewidth, tsj.imageheight]);
+  }
   const ground = map.layers.find(l => l.name === 'ground')!;
   expect([ground.width, ground.height]).toEqual([map.width, map.height]);
   expect(ground.data.every(gid => gid > 0)).toBe(true);

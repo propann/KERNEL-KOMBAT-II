@@ -22,11 +22,13 @@ describe('cartes du monde Parc', () => {
     expect(maps.size).toBe(fs.readdirSync(MAPS).filter((f) => f.endsWith('.tmj')).length);
     expect(validateMaps(maps)).toEqual([]);
   });
-  it('hall a une porte vers park et park un spawn from_hall', () => {
+  it('hall s’ouvre sur le monde, qui mène au park', () => {
     const hall = parseTmj(JSON.parse(fs.readFileSync(path.join(MAPS, 'hall.tmj'), 'utf-8')));
     const d = hall.objects.find((o) => o.type === 'door' && o.properties.doorId === 'hall_east');
     expect(d).toBeDefined();
-    expect(d!.properties.targetRoom).toBe('park');
+    expect(d!.properties.targetRoom).toBe('monde');
+    const monde = parseTmj(JSON.parse(fs.readFileSync(path.join(MAPS, 'monde.tmj'), 'utf-8')));
+    expect(monde.objects.some((o) => o.type === 'door' && o.properties.targetRoom === 'park' && o.properties.targetSpawn === 'from_hall')).toBe(true);
     const park = parseTmj(JSON.parse(fs.readFileSync(path.join(MAPS, 'park.tmj'), 'utf-8')));
     expect(park.objects.some((o) => o.type === 'spawn' && o.properties.spawnId === 'from_hall')).toBe(true);
   });

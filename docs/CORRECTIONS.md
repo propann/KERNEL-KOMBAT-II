@@ -116,7 +116,9 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
   👉 personnages retrouvés entiers par `tools/poses_planche.py` (25/12/2026).
 - [ ] 🟡 `root_tux_atlas` et `root_archmage_atlas` (non branchés) ont encore l'ancienne numérotation : les refaire
   avec le nouvel outil avant de s'en servir.
-- [ ] 🟡 **Décor `redmond_cathedral.jpg` flou** : l'image ne fait que 1600 × 216 px, elle est étirée et mal cadrée.
+- [x] 🟡 **Décor `redmond_cathedral.jpg` flou** (1600 × 216 px, étiré) : remplacé par `stage_cathedrale_cyber.jpg` (25/12).
+- [x] 🟡 **Deux arènes montraient la même salle, et « Open space » un laboratoire** : `stage_bureau_couchant.jpg` et
+  `stage_neon_datacenter.jpg` (25/12).
 - [ ] 🟡 **Décors avec du texte incrusté** (« SUDO FIST », « ROUND 1 » sur les bords) : refaire
   les fonds propres, sans interface dessinée dedans.
 - [ ] 🟡 **Restes dans les sprites** : petit « 02 » à côté de Tux, texte de chargement à côté
@@ -160,7 +162,7 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
 
 - [x] 🟠 **Liseré violet autour des sprites** (mauvais détourage du fond magenta) : 57 planches du monde et les
   12 combattants nettoyés avec `tools/nettoie_violet.py` (25/12). Les effets, icônes et cadres gardent leur violet voulu.
-- [x] 🟡 **Red Hat et Stallman sans vrai K.O. allongé** : poses reprises des planches `redhat_ko` et `stall_ko` (25/12).
+- [x] 🟡 **Red Hat, Stallman et Linus sans vrai K.O. allongé** : poses reprises des planches `redhat_ko`, `stall_ko` et `linus_ko` (25/12).
 
 ## 5. Ouverture au public (manques relevés le 15/12, revus le 25/12)
 

@@ -4,6 +4,16 @@ Source : `assets-src/planches-violettes/2026-12-17/carte-monde/Gemini_Generated_
 (1536×1024, importée le 17/12, empreinte dans `tools/import_17dec_carte_monde.json`).
 Le poster est affiché dans le **Root Café** (mur est de `central_hall`, décor `carte_monde`).
 
+## La carte se parcourt à pied (25/12/2026)
+
+La salle `monde` a pour sol la carte elle-même, agrandie 3 fois (4608×3072 px, 144×96 cases). Chaque bâtiment a sa porte
+dessinée et sa sortie : hall, labo, stade, Root Café, parc, deux temples, deux cathédrales, sanctuaire. La sortie de ces
+dix salles mène au monde ; les raccourcis intérieurs (parc → temples, temple → cathédrale…) restent.
+
+Tout est produit par `python tools/build_monde.py` : zones où l'on marche, obstacles, portes et points de sortie y sont
+écrits en pixels de la carte source `assets-src/monde/carte-du-monde.png`. `--apercu image.png` les montre en rouge.
+Ne pas modifier `monde.tmj` à la main. Pas encore d'intérieur : café à terrasse, immeubles, deux cabanes.
+
 ## Correspondance carte ↔ salles du jeu
 
 | Label sur la carte | Position carte | roomId | displayName en jeu |
@@ -24,8 +34,8 @@ Le poster est affiché dans le **Root Café** (mur est de `central_hall`, décor
 
 - **Pont de la compilation** (ouest) = porte `park_northwest` → `temple_linux` (pancarte ajoutée)
 - **Pont du runtime** (est) = porte `park_northeast` → `temple_windows` (pancarte ajoutée)
-- Route ouest : `park_west` → `hall` ; hall sud : `hall_south` → `linux_lab`
-- Route nord : `park_north` → `central_hall` (Root Café) ; `central_north` → `arena` (Tournoi) ; `central_south` → retour parc
+- Sortie du parc : `park_west` → `monde` ; hall sud : `hall_south` → `linux_lab`
+- Route nord : `park_north` → `central_hall` (Root Café) ; `central_north` → `arena` (Tournoi) ; `central_south` → `monde`
 
 ## Conventions
 

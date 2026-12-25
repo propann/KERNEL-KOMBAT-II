@@ -4763,12 +4763,12 @@
             {
               "name": "targetRoom",
               "type": "string",
-              "value": "park"
+              "value": "monde"
             },
             {
               "name": "targetSpawn",
               "type": "string",
-              "value": "from_central"
+              "value": "from_central_hall"
             }
           ]
         },
@@ -6345,12 +6345,12 @@
             {
               "name": "renderWidth",
               "type": "int",
-              "value": 80
+              "value": 81
             },
             {
               "name": "renderCrop",
               "type": "string",
-              "value": "35,33,185,203"
+              "value": "35,33,185,202"
             },
             {
               "name": "renderLayer",
@@ -6978,7 +6978,7 @@
             {
               "name": "renderCrop",
               "type": "string",
-              "value": "75,34,149,184"
+              "value": "75,35,148,183"
             },
             {
               "name": "renderLayer",

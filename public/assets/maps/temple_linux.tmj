@@ -1129,7 +1129,7 @@
             {
               "name": "targetRoom",
               "type": "string",
-              "value": "park"
+              "value": "monde"
             },
             {
               "name": "targetSpawn",

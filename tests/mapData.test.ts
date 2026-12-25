@@ -39,9 +39,9 @@ describe('cartes de démo (E1)', () => {
     const hallSouth = hall.doors.find((d) => d.doorId === 'hall_south')!;
     expect(hallSouth.targetRoom).toBe('linux_lab');
     expect(hallSouth.targetSpawn).toBe('from_hall');
-    expect(hall.doors.some((d) => d.doorId === 'hall_east' && d.targetRoom === 'park')).toBe(true);
-    expect(lab.doors[0].targetRoom).toBe('hall');
-    expect(lab.doors[0].targetSpawn).toBe('default');
+    expect(hall.doors.some((d) => d.doorId === 'hall_east' && d.targetRoom === 'monde')).toBe(true);
+    expect(lab.doors[0].targetRoom).toBe('monde');
+    expect(lab.doors[0].targetSpawn).toBe('from_linux_lab');
     expect(lab.spawns.some((s) => s.spawnId === 'from_hall')).toBe(true);
     expect(hall.spawns.some((s) => s.spawnId === 'default')).toBe(true);
   });
