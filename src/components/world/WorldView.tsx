@@ -900,7 +900,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       }
       ctx.restore();
       const table = meNow && nearestDuelTable(map, meNow);
-      const station = meNow && !meNow.seat && !table && nearestArcade(map, meNow);
+      const station = meNow && !meNow.seat && !table ? nearestArcade(map, meNow) : undefined;
       if (meNow && (meNow.seat || table || station?.properties.mode === 'entrainement')) {
         const label = !meNow.seat && !table ? text('drill.terminal') : meNow.seat ? 'E : se lever · duel dès que deux joueurs sont assis' : 'E : s’asseoir · duel à deux joueurs';
         ctx.font = 'bold 14px monospace';
