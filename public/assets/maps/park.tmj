@@ -4492,43 +4492,6 @@
           "id": 75
         },
         {
-          "type": "decor",
-          "x": 352,
-          "y": 352,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "mechants_route"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "buffer_overflow_3"
-            },
-            {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 52
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "36,15,172,145"
-            },
-            {
-              "name": "renderLayer",
-              "type": "string",
-              "value": "y-sort"
-            }
-          ],
-          "id": 76
-        },
-        {
           "type": "sign",
           "x": 304,
           "y": 256,
@@ -4546,80 +4509,6 @@
           "id": 77
         },
         {
-          "type": "decor",
-          "x": 608,
-          "y": 560,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "mechants_route"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "rootkit_stealth_1"
-            },
-            {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 41
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "95,29,124,132"
-            },
-            {
-              "name": "renderLayer",
-              "type": "string",
-              "value": "y-sort"
-            }
-          ],
-          "id": 78
-        },
-        {
-          "type": "decor",
-          "x": 1056,
-          "y": 352,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "mechants_route"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "fork_bomb_1"
-            },
-            {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 42
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "89,38,136,131"
-            },
-            {
-              "name": "renderLayer",
-              "type": "string",
-              "value": "y-sort"
-            }
-          ],
-          "id": 79
-        },
-        {
           "type": "sign",
           "x": 1008,
           "y": 256,
@@ -4635,43 +4524,6 @@
             }
           ],
           "id": 80
-        },
-        {
-          "type": "decor",
-          "x": 640,
-          "y": 608,
-          "width": 0,
-          "height": 0,
-          "rotation": 0,
-          "visible": true,
-          "properties": [
-            {
-              "name": "sheet",
-              "type": "string",
-              "value": "mechants_route"
-            },
-            {
-              "name": "tag",
-              "type": "string",
-              "value": "boss_botnet_3"
-            },
-            {
-              "name": "renderWidth",
-              "type": "int",
-              "value": 91
-            },
-            {
-              "name": "renderCrop",
-              "type": "string",
-              "value": "6,9,245,161"
-            },
-            {
-              "name": "renderLayer",
-              "type": "string",
-              "value": "y-sort"
-            }
-          ],
-          "id": 81
         },
         {
           "id": 82,
@@ -4742,28 +4594,6 @@
               "name": "item",
               "type": "string",
               "value": "sandwich"
-            }
-          ]
-        },
-        {
-          "id": 85,
-          "type": "route_monster",
-          "name": "fantome-bsod",
-          "point": true,
-          "x": 347,
-          "y": 595,
-          "width": 0,
-          "height": 0,
-          "properties": [
-            {
-              "name": "foodId",
-              "type": "string",
-              "value": "fantome-bsod"
-            },
-            {
-              "name": "monster",
-              "type": "string",
-              "value": "fantome-bsod"
             }
           ]
         },

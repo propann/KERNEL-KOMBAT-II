@@ -70,8 +70,8 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', { t
   }));
   expect(ids).toHaveLength(21);
   expect(new Set(ids).size).toBe(ids.length);
-  for (const room of ['route_nord', 'route_est', 'route_sud', 'route_ouest'] as const) {
-    expect(world.mapOf(room).food?.filter(f => f.kind === 'monstre')).toHaveLength(2);
+  for (const [room, count] of [['route_nord', 3], ['route_est', 2], ['route_sud', 3], ['route_ouest', 2]] as const) {
+    expect(world.mapOf(room).food?.filter(f => f.kind === 'monstre')).toHaveLength(count);
   }
 
   const app = express(); app.use(express.json()); registerAuthRoutes(app); registerFoodRoutes(app); registerHuntRoutes(app, () => clock, () => 0);
@@ -128,9 +128,9 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', { t
     expect(JSON.parse(readFileSync(USERS_FILE, 'utf8'))[0].wins).toBe(3);
     users.initUsers();
     expect(await (await call(a)).json()).toEqual({ credits: 8, items: { ramen: 2 }, claimed: ['parc-pomme'] });
-    const enemy = world.mapOf('park').food!.find(f => f.kind === 'monstre')!;
+    const enemy = world.mapOf('route_sud').food!.find(f => f.id === 'fantome-bsod')!;
     const start = { kind: 'start', point: enemy.id };
-    Object.assign(p, { x: 900, y: 272 });
+    Object.assign(p, { roomId: 'route_sud', x: 900, y: 272 });
     expect((await hunt(start)).status).toBe(409); // joueur trop loin
     Object.assign(p, { x: enemy.x, y: enemy.y });
     expect((await hunt({ ...start, reward: 999 })).status).toBe(400);
@@ -157,7 +157,7 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', { t
     users.initUsers();
     expect(await (await call(a)).json()).toEqual({ credits: 5, items: { ramen: 3 }, claimed: ['parc-pomme'], hp: 43 });
     expect(await (await call(b)).json()).toEqual(startFood());
-    Object.assign(p, { roomId: 'park', x: enemy.x, y: enemy.y });
+    Object.assign(p, { roomId: 'route_sud', x: enemy.x, y: enemy.y });
     clock += 60_001;
     const retry = await (await hunt(start)).json();
     expect(retry.battle.battleId).not.toBe(battle);
@@ -210,7 +210,7 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', { t
       return { battle, result };
     }
     clock += 60_001;
-    Object.assign(p, { roomId: 'park', x: enemy.x, y: enemy.y });
+    Object.assign(p, { roomId: 'route_sud', x: enemy.x, y: enemy.y });
     await win(enemy.id);
     expect(await (await grade()).json()).toMatchObject({ completed: 0, kills: { 'fantome-bsod': 2 } });
     Object.assign(p, { roomId: 'temple_linux', x: first.x, y: first.y });
@@ -222,13 +222,13 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', { t
     expect(await (await grade()).json()).toMatchObject({ completed: 1 });
     Object.assign(p, { roomId: 'temple_windows', x: second.x, y: second.y });
     expect(await (await hunt({ kind: 'start', point: second.id })).json()).toMatchObject({ error: expect.stringContaining('Quête à terminer') });
-    const golem = world.mapOf('parvis').food!.find(f => f.kind === 'monstre' && f.monster === 'golem-rouille')!;
+    const golem = world.mapOf('route_nord').food!.find(f => f.id === 'golem-rouille')!;
     const rooms = ['temple_windows', 'cathedrale_linux', 'cathedrale_windows', 'sanctuaire'] as const;
     for (const [i, roomId] of rooms.entries()) {
       const master = MASTERS[i + 1];
       for (const creature of HUNT_CREATURES) {
         const mob = creature === 'fantome-bsod' ? enemy : golem;
-        const mobRoom = creature === 'fantome-bsod' ? 'park' : 'parvis';
+        const mobRoom = creature === 'fantome-bsod' ? 'route_sud' : 'route_nord';
         for (let j = 0; j < master.required[creature]; j++) {
           clock += 60_001;
           Object.assign(p, { roomId: mobRoom, x: mob.x, y: mob.y });
@@ -249,7 +249,7 @@ it('relie achats, cueillette et combat de route, sans doubler les crédits', { t
     current.food = { ...current.food!, hp: 12, items: { ramen: 1 } };
     expect(users.saveUsersToDisk()).toBe(true);
     clock += 60_001;
-    Object.assign(p, { roomId:'park', x:enemy.x, y:enemy.y });
+    Object.assign(p, { roomId:'route_sud', x:enemy.x, y:enemy.y });
     const injured = await (await hunt(start)).json();
     expect(injured.battle.p1.hp).toBe(12);
     expect((await call(a, {kind:'consommer',item:'ramen'})).status).toBe(409);

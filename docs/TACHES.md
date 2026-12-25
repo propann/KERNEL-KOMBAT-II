@@ -766,4 +766,11 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 ### [~] RPG jouable : chargement, fluidité, portes (`tache/rpg-fluide-25dec`, 25/12)
 - Base `7692832`. Cinq défauts corrigés, voir `CORRECTIONS.md`. Aucune règle de combat ni carte modifiée.
 - Vérifié en local, navigateur headless : 21 salles ouvertes, trois portes, une chasse gagnée avec ses crédits.
-- **Reste** : `npm run check` complet (CI), recette sur le VPS, à deux joueurs.
+- CI verte (957 tests), fusionné par la PR #78. **Reste** : recette sur le VPS.
+
+### [~] Grand café et créatures des routes (`tache/cafe-et-ennemis`, 25/12)
+- Root Café refait par `tools/build_root_cafe.py` : 37 × 26 tuiles, un seul parquet, bar, coin détente, huit tables de duel.
+- Plus de créature en ville : celles du Parc et du Parvis sont sur les routes 04 et 02. Les méchants posés en décor au Parc sont retirés.
+- Les créatures font une ronde (`src/shared/world/roam.ts`), calculée à l'identique par le serveur et les clients depuis l'heure du serveur.
+  Les maîtres ne bougent pas. « ! » au-dessus de la créature quand elle est à portée. Règles de combat inchangées.
+- **Idées, non décidées** : hautes herbes et rencontres surprises sur les routes ; rootkit, fork bomb et botnet en vraies créatures.

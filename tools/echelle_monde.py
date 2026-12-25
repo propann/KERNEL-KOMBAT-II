@@ -138,7 +138,6 @@ PLANS = {
         *paire(VERT, "brazero", 384, 120, 430),
     ],
 }
-CAFE_A_REPRENDRE = {"distributeur", "distributeur_1", "baie_serveur", "baie_reseau", "flipper_1", "poste_tv"}
 PARC_X = {37: 212, 41: 1025}  # arbres qui cachaient les deux ponts
 SIEGES = {"linux_lab": {102: 208, 103: 368, 202: 656, 203: 816}, "arena": {4: 432, 5: 592}}
 # Sols et murs du bâtiment central, repris du Root Café : (colonne, ligne) paires -> gid.
@@ -239,9 +238,7 @@ def appliquer(salle, carte):
         return
     for o in objets["objects"]:
         p = {q["name"]: q["value"] for q in o.get("properties", [])}
-        # Le Root Café est réglé à la main avec ses collisions (fit_root_cafe_furniture.py) :
-        # seuls les objets qui juraient avec les autres salles y sont remis à l'échelle.
-        if salle == "central_hall" and p.get("tag") not in CAFE_A_REPRENDRE:
+        if salle == "central_hall":  # tailles et collisions fixées par tools/build_root_cafe.py
             continue
         if salle == "park" and o["id"] in PARC_X:
             o["x"] = PARC_X[o["id"]]

@@ -23,13 +23,6 @@ METAL = (36, 0)
 
 
 def interior(room, x, y, w, h):
-    if room == "central_hall":
-        # Parquet du café, carrelage périphérique et moquette sombre côté arcade.
-        if x < 3 or x >= w - 3 or y < 3 or y >= h - 3:
-            return motif(x, y, *METAL)
-        if x >= w - 13 or (w // 2 - 2 <= x < w // 2 + 2 and y >= h - 14):
-            return motif(x, y, *SLATE)
-        return motif(x, y, *WOOD)
     if room == "arena":
         # Allée rouge, sol industriel dans l'arène, encadrement plus sombre.
         if w // 2 - 1 <= x < w // 2 + 1:
@@ -57,7 +50,8 @@ def outdoor(room, x, y, w, h, blocked, wild):
     return grass[(x * 7 + y * 13 + (x*y) % 17) % len(grass)]
 
 
-INTERIORS = ("central_hall", "arena", "temple_linux", "temple_windows",
+# Le Root Café a son propre générateur : tools/build_root_cafe.py
+INTERIORS = ("arena", "temple_linux", "temple_windows",
              "cathedrale_linux", "cathedrale_windows", "sanctuaire", "aventure_temple")
 OUTDOORS = ("aventure", "aventure_parc")
 

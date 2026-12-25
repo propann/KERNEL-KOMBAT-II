@@ -2,7 +2,7 @@
 
 Source : `assets-src/planches-violettes/2026-12-17/carte-monde/Gemini_Generated_Image_31586b7c19f270fe.png`
 (1536×1024, importée le 17/12, empreinte dans `tools/import_17dec_carte_monde.json`).
-Le poster est affiché dans le **Root Café** (mur est de `central_hall`, décor `carte_monde`).
+Le poster est affiché dans le **Root Café** (mur nord de `central_hall`, au-dessus du canapé, décor `carte_monde`).
 
 ## La carte se parcourt à pied (25/12/2026)
 
@@ -21,7 +21,7 @@ Ne pas modifier `monde.tmj` à la main. La cabane de la plage s'ouvre sur la sal
 |---|---|---|---|
 | Hall d'accueil (point d'apparition) | — (entrée) | `hall` | Hall d'accueil |
 | **Le Parc des Daemons** (DÉPART) | sud-ouest | `park` | Le Parc des Daemons (départ) |
-| **Bâtiment central (Root Café) = LE SALON** | centre | `central_hall` | Bâtiment central — Root Café (salon) |
+| **Bâtiment central (Root Café) = LE SALON** | centre | `central_hall` | Root Café |
 | Carrefour central · Tournoi (colisée) | centre, au nord du Root Café | `arena` | Carrefour central — Tournoi (arène) |
 | Temple Linux | ouest, Terres du logiciel libre | `temple_linux` | Temple Linux — Terres du logiciel libre |
 | Temple Windows | est, Empire propriétaire | `temple_windows` | Temple Windows — Empire propriétaire |

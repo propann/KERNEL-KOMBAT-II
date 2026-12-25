@@ -30,7 +30,7 @@ import { FoodPanel } from './FoodPanel';
 import { RouteHuntScreen } from './RouteHuntScreen';
 import { masterFor } from '../../shared/world/grades';
 import { ROUTE_MONSTERS } from '../../shared/world/hunt';
-import { CAFE_VENDOR, FOOD, FOOD_ATLAS, foodPoint, foodTile, nearFood, resalePrice, rpgHp, RPG_MAX_HP, type FoodAction, type FoodInventory, type FoodPoint } from '../../shared/world/food';
+import { CAFE_VENDOR, FOOD, FOOD_ATLAS, foodPoint, foodTile, monsterAt, nearFood, resalePrice, rpgHp, RPG_MAX_HP, type FoodAction, type FoodInventory, type FoodPoint } from '../../shared/world/food';
 import { WorldHudActions, WorldTopBar, WorldHudDialog, WorldRoomMap, WorldInventory, WorldDex, WorldSettings, WorldGrades, hudButton, type WorldPanel } from './WorldHud';
 import type { GameSettings } from '../../types/game';
 import { ChatLines } from '../moderation/ChatLines';
@@ -563,7 +563,9 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       const { map, tsj, img, foodPoints, crops } = loaded;
       const cafe = map.roomId === 'central_hall';
       const inventory = foodRef.current;
-      const visiblePoints = foodPoints.filter(p => p.kind !== 'ramassage' || !inventory?.claimed.includes(p.id));
+      const serverNow = Date.now() + serverOffsetRef.current;
+      const visiblePoints = foodPoints.filter(p => p.kind !== 'ramassage' || !inventory?.claimed.includes(p.id))
+        .map(p => p.kind === 'monstre' ? { ...p, ...monsterAt(p, serverNow) } : p);
       const nearest = meNow && !seatedNow && inventory
         ? visiblePoints.filter(p => nearFood(meNow, p))
           .sort((a, b) => Math.hypot(meNow.x-a.x, meNow.y-a.y)-Math.hypot(meNow.x-b.x, meNow.y-b.y))[0] ?? null
@@ -661,7 +663,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       const playerSheets = [...new Set([...sockNow.players.values()].map((player) => playerAvatarSheet(player.playerAvatar)))];
       const vendors = visiblePoints.filter(p => p.kind === 'comptoir');
       const vendorSheets = vendors.length ? [CAFE_VENDOR.sheet] : [];
-      const monsters = visiblePoints.filter(p => p.kind === 'monstre');
+      const monsters = visiblePoints.flatMap(p => p.kind === 'monstre' && 'dir' in p ? [p] : []);
       const monsterSheets = monsters.map(point => ROUTE_MONSTERS[point.monster].sheet);
       for (const sn of [PLAYER_SHEET, ...playerSheets, ...vendorSheets, ...monsterSheets, 'mobilier_salon', 'objets_arcade', 'machines_salon', 'borne_arcade', ...Object.values(NPC_SHEETS), ...decorSheets]) {
         if (!sheetsRef.current.has(sn)) {
@@ -770,7 +772,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           const sheet = sheetsRef.current.get(mob.sheet);
           const x = Math.round(a.point.x), y = Math.round(a.point.y);
           if (sheet) {
-            const f = worldAvatarFrame(sheet.manifest, {dir: 'down', anim: 'idle', facing: undefined, now});
+            const f = worldAvatarFrame(sheet.manifest, { dir: a.point.dir, anim: a.point.walking ? 'walk' : 'idle', facing: undefined, now });
             const size = actorFrameSize(sheet.manifest);
             drawSpriteFrame(ctx, sheet, f, Math.round(x - size.w / 2), y - size.h, size.w, size.h);
           }
@@ -780,6 +782,11 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           ctx.strokeText(mob.name, x, y - ACTOR_H - 6);
           ctx.fillStyle = masterFor(a.point.monster) ? '#fbbf24' : '#fda4af';
           ctx.fillText(mob.name, x, y - ACTOR_H - 6);
+          if (nearRef.current?.id === a.point.id) { // à portée : le « ! » des rencontres
+            ctx.font = 'bold 26px monospace'; ctx.lineWidth = 6;
+            ctx.strokeText('!', x, y - ACTOR_H - 20);
+            ctx.fillText('!', x, y - ACTOR_H - 20);
+          }
           continue;
         }
         if (a.kind === 'arcade') {

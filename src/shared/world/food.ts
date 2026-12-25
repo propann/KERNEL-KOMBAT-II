@@ -1,4 +1,6 @@
 import { isRouteMonster, type RouteMonster } from './hunt';
+import { masterFor } from './grades';
+import { roamAt, type Roaming } from './roam';
 
 export const FOOD_ATLAS = '/assets/sprites/root-cafe-food.png';
 export const STARTING_CREDITS = 25;
@@ -40,8 +42,13 @@ export function foodPoint(type: string, x: number, y: number, props: Record<stri
   if (type === 'food_pickup' && isFoodId(item)) return { kind: 'ramassage', id, item, x, y };
   return null;
 }
-export function nearFood(a: { x: number; y: number }, b: FoodPoint): boolean {
-  return Math.hypot(a.x - b.x, a.y - b.y) <= FOOD_REACH;
+export function nearFood(a: { x: number; y: number }, b: FoodPoint, slack = 0): boolean {
+  return Math.hypot(a.x - b.x, a.y - b.y) <= FOOD_REACH + slack;
+}
+/** Où se trouve la créature à cette heure du serveur. Les maîtres attendent sur place. */
+export function monsterAt(point: Extract<FoodPoint, { kind: 'monstre' }>, serverTime: number): Roaming {
+  if (masterFor(point.monster)) return { x: point.x, y: point.y, dir: 'down', walking: false };
+  return roamAt(point, serverTime);
 }
 export function foodTile(item: FoodId): [number, number] {
   const cell = FOOD[item].cell;
