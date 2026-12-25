@@ -29,6 +29,13 @@ Rien n'est verrouillé : un joueur à l'aise choisit son palier. La progression 
 
 Pour écrire un palier : une idée nouvelle par ligne, chaque option nouvelle expliquée, aucune option au premier palier.
 
+### De mémoire
+
+Même parcours, commande cachée : on lit la définition et on retrouve la commande. Le nom de la commande et ses options sont remplacés par des points,
+un par lettre ; les noms inventés pour l'exemple (`marie`, `notes.txt`, une adresse) restent visibles, car on ne peut pas les deviner.
+« Voir la commande » la dévoile, sans la compter comme retrouvée. L'ordre est mélangé. Progression séparée : `kk2.drill.recall.v1`.
+Un nouveau nom d'exemple dans un palier s'ajoute à `EXAMPLE_NAMES` (`src/shared/drillPath.ts`).
+
 ### Listes libres
 
 Plus de 3 100 commandes : exercices, catalogue du jeu et `public/assets/training/commandes.json`, chargé à l'ouverture.

@@ -6,7 +6,7 @@ import {
   parseDrillFile, plainTyping, type DrillCard, type DrillList,
 } from '../shared/drill';
 import {
-  currentLevel, isPathSystem, learned, levelDone, nextPathCard, parseProgress, PATH_SYSTEMS, pathCards, recordClean, type PathProgress,
+  currentLevel, hiddenChars, isPathSystem, learned, levelDone, nextPathCard, parseProgress, PATH_SYSTEMS, pathCards, recallQuestion, recordClean, type PathProgress,
 } from '../shared/drillPath';
 import { DRILL_PATH, PATH_THEMES, type PathSystem, type PathTheme } from '../data/drillPath';
 import { TRAINING_SYSTEMS, type TrainingSystem } from '../shared/trainingAffinities';
@@ -20,13 +20,17 @@ const THEME_TEXT: Record<PathTheme, string> = {
   server: t('drill.theme_server'), network: t('drill.theme_network'),
 };
 const control = 'min-w-0 rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100';
-const SAVE_KEY = 'kk2.drill.v1';
-function loadProgress(): PathProgress {
-  try { return parseProgress(window.localStorage.getItem(SAVE_KEY)); } catch { return {}; }
+type PathMode = 'copy' | 'recall';
+const SAVE_KEY: Record<PathMode, string> = { copy: 'kk2.drill.v1', recall: 'kk2.drill.recall.v1' };
+function loadProgress(mode: PathMode): PathProgress {
+  try { return parseProgress(window.localStorage.getItem(SAVE_KEY[mode])); } catch { return {}; }
 }
-function saveProgress(progress: PathProgress) {
-  try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch { /* navigation privée : progression de la session seulement */ }
+function saveProgress(mode: PathMode, progress: PathProgress) {
+  try { window.localStorage.setItem(SAVE_KEY[mode], JSON.stringify(progress)); } catch { /* navigation privée : progression de la session seulement */ }
 }
+/** La copie suit l'ordre du palier ; de mémoire, l'ordre est mélangé pour ne pas apprendre la suite par cœur. */
+const pick = (mode: PathMode, system: PathSystem, level: number, progress: PathProgress, last?: string) =>
+  nextPathCard(system, level, progress, last, mode === 'recall' ? Math.random : undefined);
 const START = { done: 0, streak: 0, best: 0, keys: 0, errors: 0, chars: 0, ms: 0 };
 
 let extraDeck: Promise<DrillCard[]> | null = null;
@@ -45,17 +49,21 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
   const [system, setSystem] = useState<Filter>(affinities.length ? 'affinities' : 'all');
   const [list, setList] = useState<DrillList | 'path'>('path'); // on commence par les bases
   const [short, setShort] = useState(false);
-  const [progress, setProgress] = useState(loadProgress);
+  const [mode, setMode] = useState<PathMode>('copy');
+  const [saves, setSaves] = useState(() => ({ copy: loadProgress('copy'), recall: loadProgress('recall') }));
+  const progress = saves[mode];
   const pathSystem: PathSystem = isPathSystem(system) ? system : affinities.find(isPathSystem) ?? 'linux';
   const [level, setLevel] = useState(() => currentLevel(progress, pathSystem));
   const [reached, setReached] = useState('');
   const onPath = list === 'path';
+  const recall = onPath && mode === 'recall';
+  const [revealed, setRevealed] = useState(false);
   const cards = useMemo(() => list === 'path' ? pathCards(pathSystem, level) : filterDrill(deck, {
     systems: system === 'all' ? 'all' : system === 'affinities' ? affinities : [system], list, short,
   }), [deck, system, affinities, list, short, pathSystem, level]);
 
   const queue = useRef(EMPTY_QUEUE);
-  const [card, setCard] = useState<DrillCard | undefined>(() => nextPathCard(pathSystem, level, progress));
+  const [card, setCard] = useState<DrillCard | undefined>(() => pick(mode, pathSystem, level, progress));
   const [previous, setPrevious] = useState<DrillCard | null>(null);
   const [typed, setTyped] = useState('');
   const [stats, setStats] = useState(START);
@@ -72,6 +80,7 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
   function show(next: DrillCard | undefined) {
     setCard(next);
     setTyped('');
+    setRevealed(false);
     missed.current = false;
     startedAt.current = null;
   }
@@ -79,7 +88,7 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
   // Filtre changé : on ne garde la commande affichée que si elle en fait partie.
   useEffect(() => {
     if (!card || !cards.some((c) => c.command === card.command && c.system === card.system)) {
-      show(onPath ? nextPathCard(pathSystem, level, progress) : nextCard(cards, queue.current, Math.random));
+      show(onPath ? pick(mode, pathSystem, level, progress) : nextCard(cards, queue.current, Math.random));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cards]);
@@ -90,17 +99,31 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
     input.current?.focus({ preventScroll: true });
   }
 
+  function chooseMode(next: PathMode) {
+    if (next === mode) return;
+    setMode(next);
+    setReached('');
+    show(pick(next, pathSystem, level, saves[next]));
+    input.current?.focus({ preventScroll: true });
+  }
+
+  function reveal() {
+    missed.current = true; // vue : elle ne compte pas comme retrouvée
+    setRevealed(true);
+    input.current?.focus({ preventScroll: true });
+  }
+
   function finishPath(done: DrillCard, skipped: boolean) {
     const after = missed.current || skipped ? progress : recordClean(progress, pathSystem, done.command);
     const levels = DRILL_PATH[pathSystem];
     const up = !levelDone(progress, pathSystem, level) && levelDone(after, pathSystem, level);
     const next = up && level + 1 < levels.length ? level + 1 : level;
-    if (after !== progress) { setProgress(after); saveProgress(after); }
+    if (after !== progress) { setSaves({ ...saves, [mode]: after }); saveProgress(mode, after); }
     if (up) setReached(next > level ? t('drill.level_up', { n: level + 1, title: levels[next].title }) : t('drill.path_done'));
     else if (reached) setReached('');
     setPrevious(done);
     setLevel(next);
-    show(nextPathCard(pathSystem, next, after, done.command));
+    show(pick(mode, pathSystem, next, after, done.command));
     input.current?.focus({ preventScroll: true });
   }
 
@@ -134,6 +157,7 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
     else setTyped(text);
   }
 
+  const hidden = recall && card && !revealed ? hiddenChars(card) : [];
   const good = card ? matchedLength(card, typed) : 0;
   const speed = stats.ms > 0 ? Math.round(stats.chars / (stats.ms / 60_000)) : 0;
   const accuracy = stats.keys ? Math.round((1 - stats.errors / stats.keys) * 100) : 100;
@@ -172,7 +196,16 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
         </label>}
       </div>
       {onPath ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
+          <div role="group" aria-label={t('drill.mode')} className="flex flex-wrap gap-2">
+            {(['copy', 'recall'] as const).map((id) => (
+              <button key={id} type="button" aria-pressed={mode === id} onClick={() => chooseMode(id)}
+                className={`rounded-md border px-3 py-2 text-sm font-semibold ${mode === id ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-slate-600 text-slate-200 hover:border-amber-300'}`}>
+                {id === 'copy' ? t('drill.mode_copy') : t('drill.mode_recall')}
+              </button>
+            ))}
+          </div>
+          {recall && <p className="text-sm text-slate-300">{t('drill.recall_help')}</p>}
           <div role="group" aria-label={t('drill.levels')} className="flex flex-wrap gap-x-6 gap-y-3">
             {PATH_THEMES.filter((theme) => DRILL_PATH[pathSystem].some((step) => step.theme === theme)).map((theme) => (
               <div key={theme} role="group" aria-label={THEME_TEXT[theme]}>
@@ -217,28 +250,29 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
           </dl>
           <div className="space-y-4 p-4 sm:p-6">
             <div>
-              <p className="text-xs text-emerald-300">{TRAINING_SYSTEMS.find((s) => s.id === card.system)?.label} · {card.name}</p>
-              <p id="drill-definition" className="mt-1 text-lg font-semibold leading-snug text-slate-50">{card.definition}</p>
+              <p className="text-xs text-emerald-300">{TRAINING_SYSTEMS.find((s) => s.id === card.system)?.label}{hidden.length ? '' : ' · ' + card.name}</p>
+              <p id="drill-definition" className="mt-1 text-lg font-semibold leading-snug text-slate-50">{hidden.length ? recallQuestion(card) : card.definition}</p>
             </div>
             <p aria-hidden="true" className="break-all font-terminal text-xl leading-relaxed whitespace-pre-wrap sm:text-2xl">
               {[...card.command].map((char, i) => (
                 <span key={i} className={i < good ? 'text-emerald-400'
                   : i < typed.length ? 'rounded-sm bg-red-600 text-white'
-                    : i === typed.length ? 'border-b-2 border-amber-300 text-amber-200' : 'text-slate-300'}>{char}</span>
+                    : i === typed.length ? 'border-b-2 border-amber-300 text-amber-200' : 'text-slate-300'}>{hidden[i] && i >= good ? '•' : char}</span>
               ))}
             </p>
-            <span id="drill-command" className="sr-only">{card.command}</span>
-            <div className="flex items-stretch gap-2">
-              <label className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-slate-600 bg-slate-950 px-3 focus-within:border-amber-300">
+            <span id="drill-command" className="sr-only">{hidden.length ? t('drill.recall_hidden') : card.command}</span>
+            <div className="flex flex-wrap items-stretch gap-2">
+              <label className="flex min-w-40 flex-1 items-center gap-2 rounded-md border border-slate-600 bg-slate-950 px-3 focus-within:border-amber-300">
                 <span aria-hidden="true" className="font-terminal text-emerald-400">$</span>
                 <input ref={input} autoFocus aria-label={t('drill.input')} aria-describedby="drill-definition drill-command" value={typed}
                   onChange={(e) => type(e.target.value)} onPaste={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}
                   autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
                   className="min-w-0 flex-1 bg-transparent py-3 font-terminal text-base text-slate-100 outline-none" />
               </label>
-              <button type="button" onClick={() => finish(card, true)} className="rounded-md border border-slate-600 px-3 text-sm text-slate-200 hover:border-amber-300">{t('drill.skip')}</button>
+              {recall && <button type="button" disabled={revealed} onClick={reveal} className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200 hover:border-amber-300 disabled:opacity-50">{t('drill.reveal')}</button>}
+              <button type="button" onClick={() => finish(card, true)} className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200 hover:border-amber-300">{t('drill.skip')}</button>
             </div>
-            <p aria-live="polite" className="min-h-5 text-sm text-red-300">{typed.length > good ? t('drill.wrong') : ''}</p>
+            <p aria-live="polite" className="min-h-5 text-sm text-red-300">{typed.length > good ? (hidden.length ? t('drill.recall_wrong') : t('drill.wrong')) : ''}</p>
           </div>
           {previous && (
             <div className="border-t border-slate-800 bg-slate-900/60 px-4 py-3 text-sm sm:px-6">

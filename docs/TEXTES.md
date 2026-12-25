@@ -228,6 +228,13 @@ Chaque perso a : une phrase d'**entrée**, trois phrases de **victoire** (une au
 | `drill.system_affinities` | Mes affinités |
 | `drill.list` | Commandes |
 | `drill.list_path` | Parcours TSSR débutant |
+| `drill.mode` | Façon de s'entraîner |
+| `drill.mode_copy` | Avec la commande |
+| `drill.mode_recall` | De mémoire |
+| `drill.recall_help` | Lis la définition et retrouve la commande. Un point par lettre cachée ; les noms d'exemple restent visibles. |
+| `drill.recall_hidden` | Commande cachée, à retrouver avec la définition. |
+| `drill.reveal` | Voir la commande |
+| `drill.recall_wrong` | Ce n'est pas ça : efface les points en rouge, ou affiche la commande. |
 | `drill.levels` | Paliers |
 | `drill.theme_bases` | Bases |
 | `drill.theme_admin` | Administrer |
