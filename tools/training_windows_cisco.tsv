@@ -1,0 +1,153 @@
+windows	ipconfig /release	Libère le bail DHCP des cartes réseau.
+windows	ipconfig /renew	Demande un nouveau bail au serveur DHCP.
+windows	ipconfig /flushdns	Vide le cache DNS du poste.
+windows	ipconfig /displaydns	Affiche le contenu du cache DNS du poste.
+windows	ipconfig /registerdns	Renouvelle les baux DHCP et réinscrit le nom du poste dans le DNS.
+windows	ping -t 192.168.1.1	Envoie des pings en continu jusqu’à Ctrl+C.
+windows	ping -n 10 192.168.1.1	Envoie dix requêtes ping, au lieu de quatre par défaut.
+windows	netstat -ano	Liste les connexions et les ports en écoute, avec le PID de chaque processus.
+windows	netstat -r	Affiche la table de routage.
+windows	arp -a	Affiche le cache ARP : adresses IP et adresses MAC associées.
+windows	route print	Affiche la table de routage du poste.
+windows	route add 10.0.0.0 mask 255.0.0.0 192.168.1.1	Ajoute une route vers le réseau 10.0.0.0/8 par la passerelle 192.168.1.1.
+windows	getmac /v	Affiche les adresses MAC des cartes réseau, en mode détaillé.
+windows	nslookup -type=mx example.com	Demande au DNS les serveurs de messagerie d’un domaine.
+windows	hostname	Affiche le nom de l’ordinateur.
+windows	whoami /groups	Liste les groupes de sécurité de l’utilisateur connecté.
+windows	whoami /priv	Liste les privilèges de l’utilisateur connecté.
+windows	net user	Liste les comptes locaux du poste.
+windows	net user stagiaire * /add	Crée un compte local et demande son mot de passe.
+windows	net user stagiaire /active:no	Désactive un compte local.
+windows	net localgroup	Liste les groupes locaux du poste.
+windows	net localgroup administrateurs	Liste les membres du groupe local des administrateurs (Windows en français).
+windows	net share	Liste les dossiers partagés par le poste.
+windows	net use	Liste les lecteurs réseau connectés.
+windows	net use Z: /delete	Déconnecte le lecteur réseau Z:.
+windows	net start	Liste les services démarrés.
+windows	net stop spooler	Arrête le spouleur d’impression.
+windows	net start spooler	Démarre le spouleur d’impression.
+windows	sc query spooler	Affiche l’état du service d’impression.
+windows	sc qc spooler	Affiche la configuration du service d’impression.
+windows	taskkill /PID 1234 /F	Force l’arrêt du processus dont le PID est 1234.
+windows	tasklist /svc	Liste les processus et les services hébergés par chacun.
+windows	shutdown /r /t 0	Redémarre le poste sans délai.
+windows	shutdown /s /t 60	Éteint le poste dans 60 secondes.
+windows	shutdown /a	Annule un arrêt programmé, avant la fin du délai.
+windows	chkdsk C:	Vérifie le volume C: en lecture seule, sans rien réparer.
+windows	sfc /verifyonly	Contrôle l’intégrité des fichiers système sans les réparer.
+windows	dism /Online /Cleanup-Image /ScanHealth	Recherche une corruption dans le magasin de composants de Windows.
+windows	gpresult /h rapport.html	Enregistre dans un fichier HTML les stratégies de groupe appliquées.
+windows	icacls C:\Partage	Affiche les autorisations NTFS d’un dossier.
+windows	icacls C:\Partage /reset /T	Remplace les autorisations du dossier et de son contenu par celles héritées.
+windows	tree /F	Affiche l’arborescence du dossier courant avec ses fichiers.
+windows	where notepad	Affiche l’emplacement d’un programme trouvé dans le PATH.
+windows	systeminfo	Affiche la version de Windows, la mémoire et les correctifs installés.
+windows	schtasks /run /tn Sauvegarde	Lance tout de suite la tâche planifiée « Sauvegarde ».
+windows	robocopy C:\Data D:\Backup /E	Copie un dossier et ses sous-dossiers, même vides.
+windows	manage-bde -status	Affiche l’état du chiffrement BitLocker des volumes.
+windows	w32tm /query /status	Affiche l’état de la synchronisation de l’heure.
+windows	w32tm /resync	Demande une synchronisation immédiate de l’heure.
+windows	klist	Liste les tickets Kerberos de la session.
+windows	quser	Liste les sessions ouvertes sur la machine.
+windows	repadmin /replsummary	Résume l’état de la réplication entre contrôleurs de domaine.
+windows	dcdiag	Teste l’état de santé d’un contrôleur de domaine.
+windows	Get-Help Get-Service -Examples	Affiche les exemples d’utilisation d’une commande PowerShell.
+windows	Get-Command -Verb Get	Liste les commandes PowerShell dont le verbe est Get.
+windows	Get-Member -InputObject "texte"	Liste les propriétés et méthodes d’un objet.
+windows	Get-Service -Name Spooler	Affiche l’état du service d’impression.
+windows	Set-Service -Name Spooler -StartupType Disabled	Empêche le démarrage du service d’impression.
+windows	Get-Process -Name notepad	Affiche les processus portant ce nom.
+windows	Stop-Process -Id 1234	Arrête le processus dont le PID est 1234.
+windows	Start-Process notepad	Démarre un programme.
+windows	New-Item -Path C:\Ops -ItemType Directory	Crée un dossier.
+windows	Copy-Item C:\Data D:\Backup -Recurse	Copie un dossier et tout son contenu.
+windows	Move-Item rapport.txt C:\Archives	Déplace un fichier vers un autre dossier.
+windows	Rename-Item ancien.txt nouveau.txt	Renomme un fichier.
+windows	Remove-Item C:\Temp\test -Recurse -WhatIf	Montre ce qui serait supprimé, sans rien supprimer.
+windows	Test-Path C:\Ops	Indique si un chemin existe (True ou False).
+windows	Set-Content note.txt "Bonjour"	Remplace le contenu d’un fichier texte.
+windows	Add-Content note.txt "Suite"	Ajoute du texte à la fin d’un fichier.
+windows	Import-Csv utilisateurs.csv	Lit un fichier CSV et transforme chaque ligne en objet.
+windows	Get-ExecutionPolicy -List	Affiche la politique d’exécution des scripts pour chaque portée.
+windows	Rename-Computer -NewName PC-042 -Restart	Renomme le poste puis le redémarre.
+windows	Get-Date	Affiche la date et l’heure.
+windows	Get-History	Liste les commandes tapées dans la session.
+windows	Get-Alias	Liste les alias PowerShell.
+windows	Get-PSDrive	Liste les lecteurs accessibles dans la session PowerShell.
+windows	Get-FileHash setup.exe -Algorithm SHA256	Calcule l’empreinte SHA-256 d’un fichier.
+windows	Test-Connection 192.168.1.1 -Count 2	Envoie deux pings avec PowerShell.
+windows	Get-LocalUser	Liste les comptes locaux.
+windows	New-LocalUser -Name stagiaire -NoPassword	Crée un compte local sans mot de passe.
+windows	Disable-LocalUser -Name stagiaire	Désactive un compte local.
+windows	Get-LocalGroupMember -Group Administrateurs	Liste les membres d’un groupe local (Windows en français).
+windows	Start-Transcript	Enregistre toute la session PowerShell dans un fichier texte.
+cisco	show running-config	Affiche la configuration active, en mémoire vive.
+cisco	show startup-config	Affiche la configuration enregistrée, utilisée au démarrage.
+cisco	copy running-config startup-config	Enregistre la configuration active pour le prochain démarrage.
+cisco	copy running-config tftp:	Sauvegarde la configuration active sur un serveur TFTP.
+cisco	show version	Affiche la version d’IOS, le modèle et la durée de fonctionnement.
+cisco	show ip interface brief	Résume l’adresse IP et l’état de chaque interface.
+cisco	show interfaces	Affiche l’état détaillé et les compteurs d’erreurs des interfaces.
+cisco	show interfaces status	Résume l’état, le VLAN et la vitesse de chaque port du commutateur.
+cisco	show interfaces trunk	Liste les ports en mode trunk et leurs VLAN autorisés.
+cisco	show interfaces GigabitEthernet0/1 switchport	Affiche le mode et les VLAN d’un port du commutateur.
+cisco	show vlan brief	Liste les VLAN et les ports qui leur sont affectés.
+cisco	show mac address-table	Affiche les adresses MAC apprises et leur port.
+cisco	show ip route	Affiche la table de routage.
+cisco	show arp	Affiche la table ARP.
+cisco	show cdp neighbors	Liste les équipements Cisco directement reliés.
+cisco	show cdp neighbors detail	Affiche aussi l’adresse IP et la version d’IOS des voisins.
+cisco	show lldp neighbors	Liste les voisins directs de toutes marques, avec LLDP.
+cisco	show spanning-tree	Affiche le pont racine et l’état des ports Spanning Tree.
+cisco	show etherchannel summary	Résume l’état des agrégats de liens.
+cisco	show port-security	Résume la sécurité des ports et les violations.
+cisco	show access-lists	Affiche les listes de contrôle d’accès et leurs compteurs.
+cisco	show ip ospf neighbor	Liste les voisins OSPF et leur état.
+cisco	show ip protocols	Affiche les protocoles de routage actifs et leurs réglages.
+cisco	show ip nat translations	Affiche les traductions d’adresses NAT en cours.
+cisco	show ip dhcp binding	Liste les adresses distribuées par le serveur DHCP du routeur.
+cisco	show ip ssh	Affiche la version et les réglages du serveur SSH.
+cisco	show users	Liste les sessions ouvertes sur l’équipement.
+cisco	show clock	Affiche la date et l’heure de l’équipement.
+cisco	show logging	Affiche les journaux gardés en mémoire.
+cisco	show flash:	Liste les fichiers de la mémoire flash.
+cisco	show standby brief	Résume l’état des groupes HSRP.
+cisco	disable	Quitte le mode privilégié.
+cisco	hostname SW-ETAGE1	Donne un nom à l’équipement.
+cisco	enable secret MotDePasse1	Protège le mode privilégié par un mot de passe haché.
+cisco	service password-encryption	Masque les mots de passe en clair dans la configuration.
+cisco	no ip domain-lookup	Empêche l’équipement de chercher dans le DNS une commande mal tapée.
+cisco	ip domain-name entreprise.local	Définit le nom de domaine, nécessaire pour créer les clés SSH.
+cisco	ip ssh version 2	Impose la version 2 de SSH.
+cisco	line console 0	Entre dans la configuration du port console.
+cisco	logging synchronous	Évite que les messages coupent la commande en cours de saisie.
+cisco	exec-timeout 10 0	Ferme une session inactive au bout de 10 minutes.
+cisco	interface vlan 1	Entre dans la configuration de l’interface virtuelle du VLAN 1.
+cisco	interface range GigabitEthernet0/1 - 12	Configure les ports 1 à 12 en une seule fois.
+cisco	ip address 192.168.1.1 255.255.255.0	Attribue une adresse IP et un masque à l’interface.
+cisco	ip address dhcp	Demande l’adresse de l’interface à un serveur DHCP.
+cisco	shutdown	Désactive l’interface.
+cisco	ip default-gateway 192.168.1.1	Définit la passerelle d’un commutateur de niveau 2.
+cisco	name COMPTA	Donne un nom au VLAN en cours de configuration.
+cisco	switchport mode access	Place le port en mode accès, pour un seul VLAN.
+cisco	switchport access vlan 10	Affecte le port au VLAN 10.
+cisco	switchport trunk allowed vlan 10,20	Limite le trunk aux VLAN 10 et 20.
+cisco	switchport trunk native vlan 99	Définit le VLAN 99 comme VLAN natif du trunk.
+cisco	switchport port-security	Active la sécurité du port.
+cisco	switchport port-security maximum 2	Autorise au plus deux adresses MAC sur le port.
+cisco	switchport port-security mac-address sticky	Retient automatiquement les adresses MAC apprises sur le port.
+cisco	spanning-tree bpduguard enable	Désactive le port s’il reçoit une trame BPDU.
+cisco	spanning-tree mode rapid-pvst	Active Rapid Spanning Tree pour chaque VLAN.
+cisco	ip routing	Active le routage sur un commutateur de niveau 3.
+cisco	ip dhcp pool LAN	Crée une étendue DHCP nommée LAN.
+cisco	ip dhcp excluded-address 192.168.1.1 192.168.1.10	Réserve une plage que le serveur DHCP ne distribuera pas.
+cisco	default-router 192.168.1.1	Indique aux clients DHCP leur passerelle.
+cisco	dns-server 192.168.1.2	Indique aux clients DHCP leur serveur DNS.
+cisco	ip helper-address 10.0.0.5	Relaie les demandes DHCP vers un serveur situé sur un autre réseau.
+cisco	ip nat inside	Marque l’interface comme côté interne du NAT.
+cisco	ip nat outside	Marque l’interface comme côté externe du NAT.
+cisco	ip access-group 101 in	Applique l’ACL 101 au trafic entrant de l’interface.
+cisco	router-id 1.1.1.1	Fixe l’identifiant OSPF du routeur.
+cisco	passive-interface GigabitEthernet0/0	N’envoie plus de messages de routage sur cette interface.
+cisco	traceroute 8.8.8.8	Affiche les routeurs traversés jusqu’à une adresse.
+cisco	ping 192.168.1.1	Teste la connectivité avec une adresse.

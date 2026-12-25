@@ -4,6 +4,26 @@ Depuis l’accueil, atelier invité sans compte. Depuis **Ma fiche**, cocher une
 
 Premier catalogue : 45 exercices, cinq systèmes (Linux, Windows, macOS, Omarchy, Cisco IOS), deux parcours (TSSR et sécurité défensive) et quatre niveaux (débutant, intermédiaire, admin, expert). Les niveaux ordonnent des compétences dans ce catalogue ; ils ne changent pas la difficulté du combat.
 
+## Entraînement
+
+Écran d'ouverture de l'atelier : la commande et sa définition sont affichées, on la tape, et la suivante arrive dès le
+dernier caractère, sans Entrée. La commande précédente et sa définition restent lisibles dessous. Une commande ratée ou
+passée revient quatre commandes plus tard. Windows et Cisco acceptent les minuscules. Les exercices à trous d'origine
+sont dans l'onglet voisin. Accès : accueil, **Ma fiche**, et la borne du Labo Linux (objet `arcade`, `mode: entrainement`).
+
+Plus de 3 100 commandes : exercices, catalogue du jeu et `public/assets/training/commandes.json`, chargé à l'ouverture.
+Si ce fichier manque, l'entraînement continue avec les commandes du jeu. Régénérer : `python tools/build_training_commands.py CLONE_TLDR`.
+
+| Source | Contrôle |
+|---|---|
+| [tldr-pages](https://github.com/tldr-pages/tldr) en français, CC BY 4.0 | relu par sa communauté ; syntaxe vérifiée avec `bash -n` ; échantillon relu |
+| `tools/training_windows_cisco.tsv`, Windows | noms et options comparés à la documentation de Microsoft et à tldr |
+| `tools/training_windows_cisco.tsv`, Cisco | relu, **sans référence automatique ni essai sur un équipement** |
+| Catalogue de combat (524) | relu en entier le 25/12, neuf fiches corrigées |
+
+Écartés : outils d'attaque, exemples de plus de 80 caractères, fiches « Affiche l'aide », définitions qui renvoient à une autre.
+L'entraînement ne débloque pas le KernelDex : recopier n'est pas répondre.
+
 ## Contrat et extensions
 
 - L’atelier compare uniquement une chaîne saisie à une réponse statique. Aucun shell, serveur d’exécution, scan réseau ni appel à un service depuis une commande tapée. Les exemples « sécurité » enseignent les droits, l’intégrité, les journaux et l’inventaire. Les équipements d’exercice sont fictifs.

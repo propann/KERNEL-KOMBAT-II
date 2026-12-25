@@ -212,3 +212,38 @@ Chaque perso a : une phrase d'**entrée**, trois phrases de **victoire** (une au
 | `mod.*`, `conduct.*`, autres `auth.*` | réponses des commandes, menu d'un joueur et règles de conduite (`MODERATION.md`) : textes complets dans `fr.json` |
 | `maintenance` | Maintenance dans {n} minutes. Termine ton combat ! |
 | `error.generic` | Oups, kernel panic. Réessaie dans un instant. |
+
+---
+
+## 7. Entraînement de l'atelier
+
+| Clé | Texte |
+|---|---|
+| `drill.title` | Entraînement |
+| `drill.exercises` | Exercices |
+| `drill.system` | Système |
+| `drill.system_all` | Tous les systèmes |
+| `drill.system_affinities` | Mes affinités |
+| `drill.list` | Commandes |
+| `drill.list_essential` | L'essentiel |
+| `drill.list_all` | Toutes |
+| `drill.list_git` | Git |
+| `drill.list_containers` | Conteneurs |
+| `drill.length` | Longueur |
+| `drill.length_all` | Toutes |
+| `drill.length_short` | Courtes |
+| `drill.count` | {n} commandes dans cette sélection |
+| `drill.offline` | base élargie indisponible, commandes du jeu seulement |
+| `drill.done` | Réussies |
+| `drill.streak` | Sans faute |
+| `drill.accuracy` | Précision |
+| `drill.speed` | Signes/min |
+| `drill.input` | Tape la commande affichée |
+| `drill.skip` | Passer |
+| `drill.wrong` | Erreur de frappe : efface les caractères en rouge. |
+| `drill.previous` | Juste avant : |
+| `drill.empty` | Aucune commande dans cette sélection. Change de système, de liste ou de longueur. |
+| `drill.safe` | Rien n'est exécuté : c'est de la frappe, sans terminal derrière. |
+| `drill.credit` | Définitions en partie tirées de |
+| `drill.close` | Retour au labo |
+| `drill.terminal` | E : s'entraîner aux commandes |

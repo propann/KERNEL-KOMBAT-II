@@ -1,20 +1,26 @@
 import { recordTrainingDiscovery } from '../client/commandDex';
 import { CommandDex } from './CommandDex';
 import { useState } from 'react';
+import { DrillPanel } from './DrillPanel';
+import { t } from '../shared/content/i18n';
 import { matchesTrainingAnswer, TRAINING_CARDS, TRAINING_LEVELS, type TrainingLevel, type TrainingMode } from '../data/training';
 import { TRAINING_SYSTEMS, type TrainingSystem } from '../shared/trainingAffinities';
 
 const control = 'rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100';
 const action = 'rounded-md border border-amber-400/50 px-3 py-2 text-sm text-amber-200 hover:bg-amber-400/10';
+const NO_AFFINITY: readonly TrainingSystem[] = [];
+const tab = 'rounded-md border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-amber-300 aria-pressed:border-amber-300 aria-pressed:bg-amber-300 aria-pressed:text-slate-950';
 type Filter = 'all' | 'affinities' | TrainingSystem;
 
-export function TrainingScreen({ affinities = [], onClose, embedded = false, token }: {
+export function TrainingScreen({ affinities = NO_AFFINITY, onClose, embedded = false, token, closeLabel }: {
   affinities?: readonly TrainingSystem[];
   onClose: () => void;
   embedded?: boolean;
   token?: string;
+  closeLabel?: string;
 }) {
   const [showDex, setShowDex] = useState(false);
+  const [view, setView] = useState<'drill' | 'exercises'>('drill');
   const [mode, setMode] = useState<TrainingMode>('tssr');
   const [system, setSystem] = useState<Filter>(affinities.length ? 'affinities' : 'all');
   const [level, setLevel] = useState<TrainingLevel | 'all'>('all');
@@ -45,11 +51,14 @@ export function TrainingScreen({ affinities = [], onClose, embedded = false, tok
             <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">Root Café · entraînement</p>
             <h1 className="mt-2 text-2xl font-bold">Atelier de commandes</h1>
           </div>
-          <button type="button" className={action} onClick={onClose}>{embedded ? 'Retour à ma fiche' : 'Retour à l’accueil'}</button>
+          <button type="button" className={action} onClick={onClose}>{closeLabel ?? (embedded ? 'Retour à ma fiche' : 'Retour à l’accueil')}</button>
         </header>
-        <button type="button" className={action} onClick={() => setShowDex(true)}>
-          Ouvrir le Commande-Dex
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={view === 'drill'} className={tab} onClick={() => setView('drill')}>{t('drill.title')}</button>
+          <button type="button" aria-pressed={view === 'exercises'} className={tab} onClick={() => setView('exercises')}>{t('drill.exercises')}</button>
+          <button type="button" className={action} onClick={() => setShowDex(true)}>Ouvrir le Commande-Dex</button>
+        </div>
+        {view === 'drill' ? <DrillPanel affinities={affinities} /> : <>
         <p className="text-sm text-slate-400">Tape la commande attendue. C’est une simulation : rien n’est exécuté sur ta machine ni sur un autre système.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 text-sm">Parcours
@@ -109,6 +118,7 @@ export function TrainingScreen({ affinities = [], onClose, embedded = false, tok
             </div>
           </form>
         ) : <p role="status" className="rounded border border-slate-700 p-4">Aucun exercice ne correspond à ces filtres. Change de système ou de niveau.</p>}
+        </>}
         </>}
       </div>
     </section>

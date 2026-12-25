@@ -136,6 +136,10 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
   servent à rien dans le calcul ; « +10 % PV max » (Debian), « +15 % PV max » (Explorer),
   « surcharge de jauge » (BSOD), « +20 % pendant la frappe » (Ballmer) ne sont pas appliqués tels
   qu'annoncés (`GAMEPLAY.md` § 8). 👉 les coder dans `rules.ts` ou corriger les textes.
+- [x] 🟠 **Fiches de commandes fausses** : `&&` dans trois commandes Cisco (inconnu d'IOS), exemples `arp`, `unbound` et `btop`,
+  définitions de `erase`, `halt`, `date` et `no`. Corrigées le 25/12, points inchangés.
+- [ ] 🟡 **`&&` encore présent dans les combos Cisco de l'IA et des suggestions** (`multiOsCommands.ts`) : les couper changerait
+  les dégâts, à décider avec l'équilibrage.
 - [ ] 🟡 Les packs de commandes annoncent « 270+ » (Linux) et « 140+ » (Windows) : les listes en
   contiennent ~360 et ~110. 👉 afficher le vrai nombre, calculé.
 - [~] 🟡 L'assist (F1) n'existe qu'en solo (moteur commun en place, assist à décider).

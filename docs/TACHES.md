@@ -735,6 +735,10 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 - Volume réglable déjà présent dans RÉGLAGES (musicVolume + variante A/B/alternate).
 - `npm run check` : **469 tests verts** + build. Vérif HTTP locale : **26/26 mp3 servis en 200**, `/api/health` OK.
 
+### [~] Atelier : entraînement à la frappe (`tache/atelier-entrainement`, 25/12)
+- Commande et définition affichées, enchaînement automatique, plus de 3 100 commandes, borne au Labo Linux. Voir [l'atelier](ATELIER-COMMANDES.md).
+- **Reste** : recette sur le VPS ; relecture des commandes Cisco sur un équipement ou Packet Tracer ; macOS et Omarchy encore maigres.
+
 ### [x] RPG visuels 01 · Enzo en exploration
 - Nouveau sprite transparent de la bibliothèque V2, quatre directions, marche et repos testés dans l’Expédition depuis un vrai compte. Aucun changement de combattant, de collisions ou de règles. Voir [le suivi personnage par personnage](SPRITES-RPG-PERSONNAGES.md).
 
