@@ -1,7 +1,7 @@
 // Parcours débutant : il commence vraiment simple, et la progression avance puis se retrouve.
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
-import { DRILL_PATH } from '../src/data/drillPath';
+import { DRILL_PATH, PATH_THEMES } from '../src/data/drillPath';
 import {
   CLEAN_GOAL, currentLevel, learned, levelDone, nextPathCard, parseProgress, PATH_SYSTEMS, pathCards, recordClean, type PathProgress,
 } from '../src/shared/drillPath';
@@ -18,10 +18,16 @@ it.each(PATH_SYSTEMS)('%s : premier palier court, sans option, puis difficulté 
     expect(level.cards).toHaveLength(8);
     for (const [command, definition] of level.cards) {
       expect(command).toMatch(/^[\x21-\x7e]+( [\x21-\x7e]+)*$/);
-      expect(command.length, command).toBeLessThanOrEqual(46);
+      expect(command.length, command).toBeLessThanOrEqual(level.theme === 'bases' ? 46 : 60);
       expect(definition, command).toMatch(/^[A-ZÀÉÊ].{10,}\.$/);
     }
   }
+});
+
+it.each(PATH_SYSTEMS)('%s : les thèmes du TSSR se suivent, logs compris', (system) => {
+  const order = DRILL_PATH[system].map((l) => PATH_THEMES.indexOf(l.theme));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(DRILL_PATH[system].filter((l) => l.theme === 'logs').length).toBeGreaterThanOrEqual(2);
 });
 
 it('un débutant suit le palier dans l’ordre, puis passe au suivant', () => {

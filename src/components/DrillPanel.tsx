@@ -8,12 +8,16 @@ import {
 import {
   currentLevel, isPathSystem, learned, levelDone, nextPathCard, parseProgress, PATH_SYSTEMS, pathCards, recordClean, type PathProgress,
 } from '../shared/drillPath';
-import { DRILL_PATH, type PathSystem } from '../data/drillPath';
+import { DRILL_PATH, PATH_THEMES, type PathSystem, type PathTheme } from '../data/drillPath';
 import { TRAINING_SYSTEMS, type TrainingSystem } from '../shared/trainingAffinities';
 
 type Filter = 'all' | 'affinities' | TrainingSystem;
 const LIST_TEXT: Record<DrillList, string> = {
   essential: t('drill.list_essential'), all: t('drill.list_all'), git: t('drill.list_git'), containers: t('drill.list_containers'),
+};
+const THEME_TEXT: Record<PathTheme, string> = {
+  bases: t('drill.theme_bases'), admin: t('drill.theme_admin'), logs: t('drill.theme_logs'),
+  server: t('drill.theme_server'), network: t('drill.theme_network'),
 };
 const control = 'min-w-0 rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100';
 const SAVE_KEY = 'kk2.drill.v1';
@@ -169,18 +173,26 @@ export function DrillPanel({ affinities = [] }: { affinities?: readonly Training
       </div>
       {onPath ? (
         <div className="space-y-2">
-          <div role="group" aria-label={t('drill.levels')} className="flex flex-wrap gap-2">
-            {DRILL_PATH[pathSystem].map((step, i) => {
-              const done = levelDone(progress, pathSystem, i);
-              return (
-                <button key={step.title} type="button" aria-pressed={i === level} onClick={() => chooseLevel(i)}
-                  aria-label={t('drill.level', { n: i + 1, title: step.title }) + (done ? ', ' + t('drill.level_done') : '')}
-                  className={`h-10 min-w-10 rounded-md border px-2 font-terminal text-sm font-bold ${i === level ? 'border-amber-300 bg-amber-300 text-slate-950'
-                    : done ? 'border-emerald-500 text-emerald-300' : 'border-slate-600 text-slate-300 hover:border-amber-300'}`}>
-                  {done ? '✓' : i + 1}
-                </button>
-              );
-            })}
+          <div role="group" aria-label={t('drill.levels')} className="flex flex-wrap gap-x-6 gap-y-3">
+            {PATH_THEMES.filter((theme) => DRILL_PATH[pathSystem].some((step) => step.theme === theme)).map((theme) => (
+              <div key={theme} role="group" aria-label={THEME_TEXT[theme]}>
+                <p aria-hidden="true" className="mb-1 text-xs text-slate-400">{THEME_TEXT[theme]}</p>
+                <div className="flex flex-wrap gap-2">
+                  {DRILL_PATH[pathSystem].map((step, i) => {
+                    if (step.theme !== theme) return null;
+                    const done = levelDone(progress, pathSystem, i);
+                    return (
+                      <button key={step.title} type="button" aria-pressed={i === level} title={step.title} onClick={() => chooseLevel(i)}
+                        aria-label={t('drill.level', { n: i + 1, title: step.title }) + (done ? ', ' + t('drill.level_done') : '')}
+                        className={`h-10 min-w-10 rounded-md border px-2 font-terminal text-sm font-bold ${i === level ? 'border-amber-300 bg-amber-300 text-slate-950'
+                          : done ? 'border-emerald-500 text-emerald-300' : 'border-slate-600 text-slate-300 hover:border-amber-300'}`}>
+                        {done ? '✓' : i + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
           <p role="status" className="text-sm text-slate-300">
             {reached && <strong className="block text-emerald-300">{reached}</strong>}

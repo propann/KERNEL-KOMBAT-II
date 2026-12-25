@@ -11,10 +11,20 @@ dernier caractère, sans Entrée. La commande précédente et sa définition res
 passée revient quatre commandes plus tard. Windows et Cisco acceptent les minuscules. Les exercices à trous d'origine
 sont dans l'onglet voisin. Accès : accueil, **Ma fiche**, et la borne du Labo Linux (objet `arcade`, `mode: entrainement`).
 
-### Parcours débutant
+### Parcours TSSR débutant
 
-L'entraînement s'ouvre sur ce parcours, jamais sur un tirage au hasard. Paliers de huit commandes : huit paliers Linux, six Windows,
-cinq Cisco (`src/data/drillPath.ts`). Une commande est acquise après deux frappes sans faute ; le palier terminé, le suivant s'ouvre.
+L'entraînement s'ouvre sur ce parcours, jamais sur un tirage au hasard. Paliers de huit commandes (`src/data/drillPath.ts`), rangés en cinq thèmes :
+
+| Thème | Linux | Windows | Cisco |
+|---|---|---|---|
+| Bases | 5 | 3 | 2 |
+| Administrer | 3 | 3 | 2 |
+| Lire les logs | 4 | 3 | 2 |
+| Gérer un parc | 4 | 3 | — |
+| Réseau et sécurité | 2 | 2 | 1 |
+
+Le contenu suit l'exploitation quotidienne décrite par la [fiche TSSR de France compétences](https://www.francecompetences.fr/recherche/rncp/37682/), dont le suivi des journaux d'événements. Ce n'est pas le programme officiel.
+Les chemins de logs sont ceux de Debian et Ubuntu. Une commande est acquise après deux frappes sans faute ; le palier terminé, le suivant s'ouvre.
 Rien n'est verrouillé : un joueur à l'aise choisit son palier. La progression est gardée dans le navigateur (`kk2.drill.v1`), pas dans le compte.
 
 Pour écrire un palier : une idée nouvelle par ligne, chaque option nouvelle expliquée, aucune option au premier palier.

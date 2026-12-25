@@ -1,11 +1,13 @@
-// Parcours débutant de l'entraînement : des paliers courts, du plus simple au plus utile.
+// Parcours TSSR débutant : les bases, puis l'administration, les logs, la gestion d'un serveur et le réseau.
 // Règle d'écriture : une idée nouvelle par ligne, et chaque option nouvelle expliquée dans la définition.
 export type PathSystem = 'linux' | 'windows' | 'cisco';
-export interface PathLevel { title: string; cards: readonly (readonly [command: string, definition: string])[] }
+export const PATH_THEMES = ['bases', 'admin', 'logs', 'server', 'network'] as const;
+export type PathTheme = typeof PATH_THEMES[number];
+export interface PathLevel { theme: PathTheme; title: string; cards: readonly (readonly [command: string, definition: string])[] }
 
 export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
   linux: [
-    { title: 'Premiers pas', cards: [
+    { theme: 'bases', title: 'Premiers pas', cards: [
       ['ls', 'Liste les fichiers et dossiers du dossier où tu es.'],
       ['pwd', 'Affiche le dossier où tu es en ce moment.'],
       ['whoami', 'Affiche le nom de ton compte.'],
@@ -15,7 +17,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['history', 'Affiche les commandes que tu as déjà tapées.'],
       ['exit', 'Ferme le terminal ou la session.'],
     ] },
-    { title: 'Se déplacer', cards: [
+    { theme: 'bases', title: 'Se déplacer', cards: [
       ['cd Documents', 'Entre dans le dossier Documents. cd veut dire « changer de dossier ».'],
       ['cd ..', 'Remonte d’un dossier. Les deux points désignent le dossier au-dessus.'],
       ['cd', 'Sans rien derrière, revient dans ton dossier personnel.'],
@@ -25,7 +27,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['ls -l', 'Liste avec les détails : droits, propriétaire, taille et date.'],
       ['ls -a', 'Liste tout, même les fichiers cachés, dont le nom commence par un point.'],
     ] },
-    { title: 'Créer et ranger', cards: [
+    { theme: 'bases', title: 'Créer et ranger', cards: [
       ['mkdir projets', 'Crée un dossier nommé projets.'],
       ['touch notes.txt', 'Crée un fichier vide nommé notes.txt.'],
       ['cp notes.txt copie.txt', 'Copie un fichier. L’original reste en place.'],
@@ -35,7 +37,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['rmdir ancien', 'Supprime un dossier, seulement s’il est vide.'],
       ['cp -r projets sauvegarde', 'Copie un dossier entier. -r copie aussi tout ce qu’il contient.'],
     ] },
-    { title: 'Lire et écrire', cards: [
+    { theme: 'bases', title: 'Lire et écrire', cards: [
       ['cat notes.txt', 'Affiche tout le contenu d’un fichier.'],
       ['less notes.txt', 'Lit un long fichier page par page. La touche q permet de quitter.'],
       ['head notes.txt', 'Affiche les dix premières lignes.'],
@@ -45,7 +47,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['echo bonjour > notes.txt', 'Écrit le texte dans un fichier. > remplace tout ce qu’il contenait.'],
       ['nano notes.txt', 'Ouvre un fichier dans un éditeur simple. Ctrl+X permet de quitter.'],
     ] },
-    { title: 'Chercher', cards: [
+    { theme: 'bases', title: 'Chercher', cards: [
       ['man ls', 'Ouvre le mode d’emploi d’une commande. La touche q permet de quitter.'],
       ['grep erreur journal.txt', 'Affiche les lignes qui contiennent le mot erreur.'],
       ['grep -i erreur journal.txt', 'Même recherche, sans tenir compte des majuscules grâce à -i.'],
@@ -55,7 +57,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['wc -l notes.txt', 'Compte les lignes d’un fichier.'],
       ['ls | wc -l', 'Compte les éléments listés. | envoie le résultat d’une commande à la suivante.'],
     ] },
-    { title: 'Droits et comptes', cards: [
+    { theme: 'admin', title: 'Droits et comptes', cards: [
       ['id', 'Affiche ton numéro d’utilisateur et tes groupes.'],
       ['groups', 'Affiche seulement les noms de tes groupes.'],
       ['passwd', 'Change ton mot de passe.'],
@@ -65,7 +67,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['chmod 644 notes.txt', 'Tu peux lire et écrire le fichier, les autres peuvent seulement le lire.'],
       ['sudo chown root notes.txt', 'Donne le fichier à un autre propriétaire, ici root.'],
     ] },
-    { title: 'Le système', cards: [
+    { theme: 'admin', title: 'Le système', cards: [
       ['df -h', 'Affiche la place libre sur les disques. -h donne des tailles lisibles.'],
       ['free -h', 'Affiche la mémoire utilisée et la mémoire libre.'],
       ['top', 'Affiche en direct les programmes qui tournent. La touche q permet de quitter.'],
@@ -75,7 +77,97 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['sudo apt install tree', 'Installe un logiciel, ici tree.'],
       ['systemctl status ssh', 'Indique si un service fonctionne, ici SSH.'],
     ] },
-    { title: 'Le réseau', cards: [
+    { theme: 'admin', title: 'Les services', cards: [
+      ['systemctl is-active nginx', 'Répond en un mot : active si le service nginx tourne.'],
+      ['sudo systemctl stop nginx', 'Arrête un service. nginx est un serveur web.'],
+      ['sudo systemctl start nginx', 'Démarre un service.'],
+      ['sudo systemctl restart nginx', 'Redémarre un service : il s’arrête un court instant.'],
+      ['sudo systemctl reload nginx', 'Fait relire ses réglages au service, sans l’arrêter.'],
+      ['sudo systemctl enable nginx', 'Le service démarrera tout seul à chaque allumage.'],
+      ['systemctl --failed', 'Liste les services en panne. Un bon premier réflexe sur un serveur.'],
+      ['systemctl list-units --type=service', 'Liste les services chargés. --type ne garde que cette famille.'],
+    ] },
+    { theme: 'logs', title: 'Ouvrir un log', cards: [
+      ['ls /var/log', 'Liste les logs. Presque tous sont rangés dans /var/log.'],
+      ['sudo less /var/log/syslog', 'Lit le log général de Debian et Ubuntu. S’il n’existe pas, utilise journalctl.'],
+      ['sudo tail /var/log/syslog', 'Affiche les dix dernières lignes : les plus récentes sont à la fin.'],
+      ['sudo tail -n 50 /var/log/syslog', 'Affiche les cinquante dernières lignes, pour voir ce qui a précédé la panne.'],
+      ['sudo tail -f /var/log/syslog', 'Suit le log en direct grâce à -f. Ctrl+C permet d’arrêter.'],
+      ['sudo less /var/log/auth.log', 'Lit le log des connexions et de sudo, sur Debian et Ubuntu.'],
+      ['sudo dmesg', 'Affiche les messages du noyau : disques, cartes réseau, USB.'],
+      ['sudo dmesg -T', 'Mêmes messages, avec une date lisible grâce à -T.'],
+    ] },
+    { theme: 'logs', title: 'Le journal systemd', cards: [
+      ['sudo journalctl', 'Ouvre tout le journal du système. La touche q permet de quitter.'],
+      ['sudo journalctl -n 20', 'Affiche les vingt dernières lignes.'],
+      ['sudo journalctl -f', 'Suit le journal en direct. Ctrl+C permet d’arrêter.'],
+      ['sudo journalctl -u ssh', 'Affiche un seul service grâce à -u, ici SSH.'],
+      ['sudo journalctl -b', 'Affiche tout ce qui s’est passé depuis le dernier démarrage.'],
+      ['sudo journalctl -p err', 'Garde les erreurs et ce qui est plus grave. -p choisit la gravité.'],
+      ['sudo journalctl --since today', 'Affiche seulement les lignes d’aujourd’hui.'],
+      ['sudo journalctl -u ssh --since "1 hour ago"', 'Affiche la dernière heure d’un service : on combine les filtres.'],
+    ] },
+    { theme: 'logs', title: 'Trouver une erreur', cards: [
+      ['sudo grep error /var/log/syslog', 'Affiche les lignes du log qui contiennent error.'],
+      ['sudo grep -i error /var/log/syslog', 'Trouve aussi Error et ERROR grâce à -i.'],
+      ['sudo grep -c error /var/log/syslog', 'Compte les lignes trouvées, sans les afficher, grâce à -c.'],
+      ['sudo grep -n error /var/log/syslog', 'Ajoute le numéro de chaque ligne grâce à -n.'],
+      ['sudo grep -v CRON /var/log/syslog', 'Cache les lignes qui contiennent CRON : -v garde tout le reste.'],
+      ['sudo grep -A 3 error /var/log/syslog', 'Affiche aussi les trois lignes qui suivent. A comme « après ».'],
+      ['sudo grep -E "error|fail" /var/log/syslog', 'Cherche error ou fail. Avec -E, la barre | veut dire « ou ».'],
+      ['sudo zgrep error /var/log/syslog.2.gz', 'Cherche dans un ancien log compressé, sans le décompresser.'],
+    ] },
+    { theme: 'logs', title: 'Mener l’enquête', cards: [
+      ['who', 'Affiche qui est connecté en ce moment.'],
+      ['w', 'Affiche qui est connecté et ce que chacun fait.'],
+      ['last', 'Liste les dernières connexions et les redémarrages.'],
+      ['sudo lastb', 'Liste les connexions refusées : mauvais mot de passe ou compte inconnu.'],
+      ['sudo grep "Failed password" /var/log/auth.log', 'Trouve les mots de passe SSH refusés, avec l’adresse d’où ils viennent.'],
+      ['sudo journalctl -xe', 'Va à la fin du journal grâce à -e. -x ajoute des explications quand il y en a.'],
+      ['sudo journalctl -b -1', 'Affiche le démarrage précédent, pour comprendre un plantage.'],
+      ['sudo journalctl --disk-usage', 'Affiche la place prise par le journal sur le disque.'],
+    ] },
+    { theme: 'server', title: 'Comptes et groupes', cards: [
+      ['sudo adduser marie', 'Crée le compte marie en posant les questions utiles, sur Debian et Ubuntu.'],
+      ['sudo passwd marie', 'Change le mot de passe de marie.'],
+      ['sudo groupadd compta', 'Crée un groupe nommé compta.'],
+      ['sudo usermod -aG compta marie', 'Ajoute marie au groupe. Sans le a, elle perdrait ses autres groupes ajoutés.'],
+      ['id marie', 'Vérifie le numéro et les groupes de marie.'],
+      ['getent group compta', 'Affiche les membres ajoutés au groupe compta.'],
+      ['sudo passwd -l marie', 'Bloque le mot de passe de marie. Une clé SSH fonctionnerait encore.'],
+      ['sudo deluser marie', 'Supprime le compte. Par défaut, son dossier personnel reste en place.'],
+    ] },
+    { theme: 'server', title: 'Disques et place', cards: [
+      ['lsblk', 'Liste les disques et leurs partitions.'],
+      ['lsblk -f', 'Ajoute le type de chaque partition et son identifiant, l’UUID.'],
+      ['sudo du -sh /var/log', 'Donne la taille totale d’un dossier. -s fait un résumé, -h le rend lisible.'],
+      ['sudo du -h --max-depth=1 /var', 'Donne la taille de chaque sous-dossier, pour trouver ce qui remplit le disque.'],
+      ['df -i', 'Vérifie le nombre de fichiers possibles : un disque peut être plein ainsi.'],
+      ['sudo mount /dev/sdb1 /mnt', 'Rend une partition accessible dans le dossier /mnt.'],
+      ['sudo umount /mnt', 'Détache la partition. Attention, la commande s’écrit umount, sans n.'],
+      ['cat /etc/fstab', 'Affiche les partitions attachées automatiquement au démarrage.'],
+    ] },
+    { theme: 'server', title: 'Logiciels et mises à jour', cards: [
+      ['apt search nginx', 'Cherche un logiciel dans la liste des paquets.'],
+      ['apt show nginx', 'Affiche la fiche d’un paquet : version, taille, description.'],
+      ['apt list --upgradable', 'Liste les paquets qui ont une mise à jour.'],
+      ['sudo apt upgrade', 'Installe les mises à jour. Lance sudo apt update juste avant.'],
+      ['sudo apt remove tree', 'Supprime un logiciel, mais garde ses réglages.'],
+      ['sudo apt autoremove', 'Supprime les paquets devenus inutiles.'],
+      ['dpkg -l', 'Liste tous les paquets installés.'],
+      ['less /var/log/apt/history.log', 'Lit l’historique : ce qui a été installé, et quand.'],
+    ] },
+    { theme: 'server', title: 'Sauvegarder et planifier', cards: [
+      ['tar -czf projets.tar.gz projets', 'Crée une archive : c pour créer, z pour compresser, f pour son nom.'],
+      ['tar -tzf projets.tar.gz', 'Liste le contenu de l’archive sans l’ouvrir grâce à t.'],
+      ['tar -xzf projets.tar.gz', 'Extrait l’archive dans le dossier actuel grâce à x.'],
+      ['sha256sum projets.tar.gz', 'Calcule une empreinte, pour vérifier qu’une copie est identique.'],
+      ['rsync -av projets/ /mnt/projets/', 'Copie seulement ce qui a changé. -a garde droits et dates, -v montre la liste.'],
+      ['crontab -l', 'Affiche tes tâches planifiées.'],
+      ['crontab -e', 'Modifie tes tâches planifiées dans un éditeur.'],
+      ['systemctl list-timers', 'Liste les tâches planifiées par systemd et leur prochain passage.'],
+    ] },
+    { theme: 'network', title: 'Le réseau', cards: [
       ['ip a', 'Affiche tes cartes réseau et leurs adresses IP.'],
       ['ip route', 'Affiche la passerelle, la sortie vers les autres réseaux.'],
       ['ping -c 4 1.1.1.1', 'Teste si une machine répond. -c 4 envoie quatre essais.'],
@@ -85,9 +177,19 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['ssh admin@192.168.1.10', 'Ouvre un terminal sur une autre machine, avec le compte admin.'],
       ['scp notes.txt admin@192.168.1.10:', 'Copie un fichier vers une autre machine. Les deux-points sont obligatoires.'],
     ] },
+    { theme: 'network', title: 'Protéger le serveur', cards: [
+      ['ssh-keygen -t ed25519', 'Crée une paire de clés SSH. -t choisit le type, ici ed25519.'],
+      ['ssh-copy-id admin@192.168.1.10', 'Installe ta clé publique sur le serveur, pour te connecter avec elle.'],
+      ['sudo sshd -t', 'Vérifie les réglages du serveur SSH avant de le redémarrer.'],
+      ['sudo ufw allow ssh', 'Autorise SSH dans le pare-feu. À faire avant de l’activer, sinon tu te bloques dehors.'],
+      ['sudo ufw enable', 'Active le pare-feu, maintenant et à chaque démarrage.'],
+      ['sudo ufw status numbered', 'Liste les règles du pare-feu avec leur numéro.'],
+      ['sudo ufw delete 2', 'Supprime la règle numéro 2. Relis les numéros juste avant.'],
+      ['sudo visudo', 'Modifie les droits sudo en vérifiant les erreurs avant d’enregistrer.'],
+    ] },
   ],
   windows: [
-    { title: 'Premiers pas', cards: [
+    { theme: 'bases', title: 'Premiers pas', cards: [
       ['dir', 'Liste les fichiers et dossiers du dossier où tu es.'],
       ['cls', 'Nettoie l’écran.'],
       ['whoami', 'Affiche le nom de ton compte.'],
@@ -97,7 +199,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['tree', 'Affiche les dossiers sous forme d’arbre.'],
       ['exit', 'Ferme la fenêtre.'],
     ] },
-    { title: 'Dossiers et fichiers', cards: [
+    { theme: 'bases', title: 'Dossiers et fichiers', cards: [
       ['cd Documents', 'Entre dans le dossier Documents. cd veut dire « changer de dossier ».'],
       ['cd ..', 'Remonte d’un dossier. Les deux points désignent le dossier au-dessus.'],
       ['mkdir projets', 'Crée un dossier nommé projets.'],
@@ -107,27 +209,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['ren notes.txt idees.txt', 'Renomme un fichier.'],
       ['del idees.txt', 'Supprime un fichier, sans passer par la corbeille.'],
     ] },
-    { title: 'Le réseau', cards: [
-      ['ipconfig', 'Affiche ton adresse IP, le masque et la passerelle.'],
-      ['ipconfig /all', 'Affiche tous les détails : adresse MAC, serveurs DNS et DHCP.'],
-      ['ping 192.168.1.1', 'Teste si une machine répond.'],
-      ['tracert 8.8.8.8', 'Affiche les routeurs traversés jusqu’à une adresse.'],
-      ['nslookup example.com', 'Demande au DNS l’adresse d’un nom de domaine.'],
-      ['ipconfig /flushdns', 'Vide la mémoire DNS du poste, utile si un site a changé d’adresse.'],
-      ['arp -a', 'Affiche les adresses IP et MAC des machines voisines.'],
-      ['netstat -an', 'Liste les connexions. -a les montre toutes, -n affiche les numéros.'],
-    ] },
-    { title: 'Le poste', cards: [
-      ['systeminfo', 'Affiche la version de Windows, la mémoire et les correctifs.'],
-      ['tasklist', 'Liste les programmes en cours, avec leur numéro (PID).'],
-      ['taskkill /PID 1234', 'Demande au programme numéro 1234 de se fermer.'],
-      ['net user', 'Liste les comptes du poste.'],
-      ['net start', 'Liste les services démarrés.'],
-      ['gpupdate /force', 'Applique de nouveau toutes les règles de l’entreprise (GPO).'],
-      ['sfc /scannow', 'Vérifie et répare les fichiers de Windows. Demande une fenêtre administrateur.'],
-      ['shutdown /r /t 0', 'Redémarre le poste. /r pour redémarrer, /t 0 pour ne pas attendre.'],
-    ] },
-    { title: 'Débuter en PowerShell', cards: [
+    { theme: 'bases', title: 'Débuter en PowerShell', cards: [
       ['Get-Date', 'Affiche la date et l’heure. Une commande PowerShell s’écrit Verbe-Nom.'],
       ['Get-Location', 'Affiche le dossier où tu es.'],
       ['Get-ChildItem', 'Liste les fichiers et dossiers, comme dir.'],
@@ -137,7 +219,17 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['Get-Service -Name Spooler', 'Affiche un seul service. -Name précise son nom.'],
       ['Get-Content notes.txt', 'Affiche le contenu d’un fichier texte.'],
     ] },
-    { title: 'Aller plus loin', cards: [
+    { theme: 'admin', title: 'Le poste', cards: [
+      ['systeminfo', 'Affiche la version de Windows, la mémoire et les correctifs.'],
+      ['tasklist', 'Liste les programmes en cours, avec leur numéro (PID).'],
+      ['taskkill /PID 1234', 'Demande au programme numéro 1234 de se fermer.'],
+      ['net user', 'Liste les comptes du poste.'],
+      ['net start', 'Liste les services démarrés.'],
+      ['gpupdate /force', 'Applique de nouveau toutes les règles de l’entreprise (GPO).'],
+      ['sfc /scannow', 'Vérifie et répare les fichiers de Windows. Demande une fenêtre administrateur.'],
+      ['shutdown /r /t 0', 'Redémarre le poste. /r pour redémarrer, /t 0 pour ne pas attendre.'],
+    ] },
+    { theme: 'admin', title: 'Administrer en PowerShell', cards: [
       ['Get-NetIPAddress', 'Affiche les adresses IP du poste.'],
       ['Test-Connection 192.168.1.1', 'Teste si une machine répond, comme ping.'],
       ['Restart-Service -Name Spooler', 'Redémarre un service, ici celui de l’impression.'],
@@ -147,9 +239,99 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['Get-Process | Sort-Object CPU', 'Trie les programmes par temps de processeur. | passe le résultat à la suite.'],
       ['Get-Service | Where-Object Status -eq Running', 'Garde seulement les services démarrés. -eq veut dire « égal à ».'],
     ] },
+    { theme: 'admin', title: 'Comptes et groupes locaux', cards: [
+      ['Get-LocalGroup', 'Liste les groupes du poste.'],
+      ['Get-LocalGroupMember Administrateurs', 'Liste les administrateurs du poste. Le groupe s’appelle Administrators en anglais.'],
+      ['New-LocalUser marie', 'Crée un compte local. PowerShell demande ensuite le mot de passe.'],
+      ['Add-LocalGroupMember Utilisateurs marie', 'Ajoute marie au groupe Utilisateurs.'],
+      ['Set-LocalUser marie -FullName Marie', 'Modifie un compte, ici son nom affiché.'],
+      ['Disable-LocalUser marie', 'Désactive un compte sans le supprimer.'],
+      ['Enable-LocalUser marie', 'Réactive un compte.'],
+      ['Remove-LocalUser marie', 'Supprime un compte local.'],
+    ] },
+    { theme: 'logs', title: 'Ouvrir un journal', cards: [
+      ['eventvwr', 'Ouvre l’Observateur d’événements, les logs de Windows avec des fenêtres.'],
+      ['Get-EventLog -List', 'Liste les journaux classiques, dans Windows PowerShell 5.1.'],
+      ['Get-EventLog System -Newest 10', 'Affiche les dix derniers événements du système, dans PowerShell 5.1.'],
+      ['Get-WinEvent -ListLog *', 'Liste tous les journaux. L’étoile veut dire « tous ».'],
+      ['Get-WinEvent -LogName System -MaxEvents 10', 'Affiche les dix derniers événements. Marche dans toutes les versions.'],
+      ['Get-WinEvent -LogName Application -MaxEvents 10', 'Même chose pour les logiciels : plantages et erreurs.'],
+      ['Get-WinEvent -LogName Security -MaxEvents 10', 'Affiche les connexions et les accès. Demande une fenêtre administrateur.'],
+      ['Get-WinEvent -LogName Setup -MaxEvents 10', 'Affiche l’installation des mises à jour de Windows.'],
+    ] },
+    { theme: 'logs', title: 'Trouver une erreur', cards: [
+      ['Get-Content app.log -Tail 20', 'Affiche les vingt dernières lignes d’un fichier de log.'],
+      ['Get-Content app.log -Wait', 'Suit le fichier en direct. Ctrl+C permet d’arrêter.'],
+      ['Select-String erreur app.log', 'Affiche les lignes qui contiennent erreur, comme grep.'],
+      ['Get-EventLog System -EntryType Error', 'Garde seulement les erreurs du système, dans PowerShell 5.1.'],
+      ['Get-EventLog System -EntryType Error -Newest 5', 'Garde les cinq dernières erreurs du système.'],
+      ['perfmon /rel', 'Ouvre le Moniteur de fiabilité, un calendrier des pannes.'],
+      ['wevtutil qe System /c:5 /rd:true /f:text', 'Lit cinq événements : /rd:true part du plus récent, /f:text les rend lisibles.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='System';Level=2}", 'Filtre un journal. Level=2 veut dire « erreur ».'],
+    ] },
+    { theme: 'logs', title: 'Mener l’enquête', cards: [
+      ["Get-WinEvent -FilterHashtable @{LogName='System';Id=6005}", 'Événement 6005 : le journal a démarré, donc Windows aussi. Id choisit le numéro.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='System';Id=1074}", 'Événement 1074 : quelqu’un ou un logiciel a demandé un arrêt.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='System';Id=41}", 'Événement 41 : le poste a redémarré sans s’éteindre proprement.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='System';Id=7045}", 'Événement 7045 : un nouveau service a été installé.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624}", 'Événement 4624 : une ouverture de session réussie.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625}", 'Événement 4625 : une ouverture de session refusée.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='Security';Id=4720}", 'Événement 4720 : un compte a été créé.'],
+      ["Get-WinEvent -FilterHashtable @{LogName='Security';Id=4740}", 'Événement 4740 : un compte a été verrouillé, souvent après trop d’essais.'],
+    ] },
+    { theme: 'server', title: 'Active Directory', cards: [
+      ['Get-ADDomain', 'Affiche les informations du domaine. Demande les outils Active Directory (RSAT).'],
+      ['Get-ADUser marie', 'Affiche le compte de marie dans le domaine.'],
+      ['Get-ADUser -Filter *', 'Liste tous les comptes du domaine.'],
+      ['Search-ADAccount -LockedOut', 'Liste les comptes verrouillés.'],
+      ['Unlock-ADAccount marie', 'Déverrouille un compte.'],
+      ['Set-ADAccountPassword marie -Reset', 'Remplace un mot de passe oublié, sans demander l’ancien.'],
+      ['Add-ADGroupMember compta marie', 'Ajoute marie au groupe compta du domaine.'],
+      ['Disable-ADAccount marie', 'Désactive un compte, par exemple après un départ.'],
+    ] },
+    { theme: 'server', title: 'Dépanner le domaine', cards: [
+      ['gpresult /r', 'Résume les règles (GPO) reçues par ce poste et cet utilisateur.'],
+      ['gpresult /h gpo.html', 'Enregistre le même rapport, plus complet, dans une page web.'],
+      ['klist', 'Affiche les tickets Kerberos, les laissez-passer du domaine.'],
+      ['Test-ComputerSecureChannel', 'Répond True si le poste a toujours la confiance du domaine. PowerShell 5.1.'],
+      ['nltest /dclist:lab.local', 'Liste les contrôleurs du domaine lab.local.'],
+      ['Get-ADComputer -Filter *', 'Liste les ordinateurs du domaine.'],
+      ['dcdiag', 'Lance un bilan de santé sur un contrôleur de domaine.'],
+      ['repadmin /replsummary', 'Résume les copies entre contrôleurs et leurs échecs.'],
+    ] },
+    { theme: 'server', title: 'Partages, droits et disques', cards: [
+      ['Get-SmbShare', 'Liste les dossiers partagés par la machine.'],
+      ['net use Z: \\\\SRV1\\compta', 'Relie le partage compta du serveur SRV1 à la lettre Z.'],
+      ['Get-SmbOpenFile', 'Liste les fichiers ouverts à distance par les utilisateurs.'],
+      ['icacls notes.txt', 'Affiche les droits d’un fichier ou d’un dossier.'],
+      ['Get-Acl notes.txt', 'Affiche les droits et le propriétaire, en PowerShell.'],
+      ['Get-Volume', 'Affiche la place libre de chaque lecteur.'],
+      ['Get-Disk', 'Liste les disques et leur état.'],
+      ['chkdsk C:', 'Vérifie le disque C sans rien modifier.'],
+    ] },
+    { theme: 'network', title: 'Le réseau', cards: [
+      ['ipconfig', 'Affiche ton adresse IP, le masque et la passerelle.'],
+      ['ipconfig /all', 'Affiche tous les détails : adresse MAC, serveurs DNS et DHCP.'],
+      ['ping 192.168.1.1', 'Teste si une machine répond.'],
+      ['tracert 8.8.8.8', 'Affiche les routeurs traversés jusqu’à une adresse.'],
+      ['nslookup example.com', 'Demande au DNS l’adresse d’un nom de domaine.'],
+      ['ipconfig /flushdns', 'Vide la mémoire DNS du poste, utile si un site a changé d’adresse.'],
+      ['arp -a', 'Affiche les adresses IP et MAC des machines voisines.'],
+      ['netstat -an', 'Liste les connexions. -a les montre toutes, -n affiche les numéros.'],
+    ] },
+    { theme: 'network', title: 'Dépanner le réseau', cards: [
+      ['Get-NetAdapter', 'Liste les cartes réseau et dit si elles sont branchées.'],
+      ['Get-NetIPConfiguration', 'Résume adresse IP, passerelle et DNS de chaque carte.'],
+      ['Resolve-DnsName example.com', 'Demande au DNS l’adresse d’un nom, comme nslookup.'],
+      ['Get-NetRoute', 'Affiche la table de routage.'],
+      ['Get-NetFirewallProfile', 'Affiche l’état des trois profils du pare-feu.'],
+      ['Test-NetConnection 192.168.1.10', 'Teste si une machine répond, avec plus de détails que ping.'],
+      ['Test-NetConnection 192.168.1.10 -Port 3389', 'Teste un port précis, ici celui du Bureau à distance.'],
+      ['Get-NetTCPConnection -State Listen', 'Liste les ports en écoute sur la machine.'],
+    ] },
   ],
   cisco: [
-    { title: 'Premiers pas', cards: [
+    { theme: 'bases', title: 'Premiers pas', cards: [
       ['enable', 'Passe en mode privilégié. L’invite passe de > à #.'],
       ['show version', 'Affiche le modèle, la version d’IOS et la durée de fonctionnement.'],
       ['show clock', 'Affiche la date et l’heure de l’équipement.'],
@@ -159,7 +341,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['end', 'Sort du mode configuration d’un seul coup.'],
       ['disable', 'Quitte le mode privilégié.'],
     ] },
-    { title: 'Regarder', cards: [
+    { theme: 'bases', title: 'Regarder', cards: [
       ['show running-config', 'Affiche les réglages actifs en ce moment.'],
       ['show startup-config', 'Affiche les réglages enregistrés, ceux du prochain démarrage.'],
       ['show ip interface brief', 'Résume l’adresse IP et l’état de chaque interface.'],
@@ -169,7 +351,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['show ip route', 'Affiche les réseaux que le routeur connaît.'],
       ['show cdp neighbors', 'Liste les équipements Cisco branchés directement.'],
     ] },
-    { title: 'Une interface', cards: [
+    { theme: 'admin', title: 'Une interface', cards: [
       ['interface vlan 1', 'Entre dans les réglages de l’interface du VLAN 1.'],
       ['interface GigabitEthernet0/1', 'Entre dans les réglages du port GigabitEthernet0/1.'],
       ['description Vers le routeur', 'Ajoute une note sur l’interface, pour s’y retrouver.'],
@@ -179,7 +361,7 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['ping 192.168.1.10', 'Teste si une machine répond.'],
       ['copy running-config startup-config', 'Enregistre les réglages. Sans elle, tout est perdu au redémarrage.'],
     ] },
-    { title: 'Les VLAN', cards: [
+    { theme: 'admin', title: 'Les VLAN', cards: [
       ['vlan 10', 'Crée le VLAN 10, un réseau séparé sur le même commutateur.'],
       ['name COMPTA', 'Donne un nom au VLAN.'],
       ['switchport mode access', 'Réserve le port à un seul VLAN, pour un poste.'],
@@ -189,7 +371,27 @@ export const DRILL_PATH: Record<PathSystem, readonly PathLevel[]> = {
       ['show interfaces trunk', 'Vérifie les ports en mode trunk.'],
       ['no vlan 10', 'Supprime le VLAN 10.'],
     ] },
-    { title: 'Sécuriser et router', cards: [
+    { theme: 'logs', title: 'Lire et envoyer les logs', cards: [
+      ['show logging', 'Affiche les messages gardés en mémoire et les réglages des logs.'],
+      ['terminal monitor', 'Affiche les messages en direct quand tu es connecté à distance.'],
+      ['terminal no monitor', 'Arrête l’affichage des messages en direct.'],
+      ['service timestamps log datetime msec', 'Ajoute la date et l’heure précises à chaque message.'],
+      ['logging buffered 16384', 'Garde les messages en mémoire, ici dans 16 384 octets.'],
+      ['logging host 192.168.1.20', 'Envoie les messages à un serveur syslog.'],
+      ['logging trap warnings', 'N’envoie au serveur que les avertissements et ce qui est plus grave.'],
+      ['clear logging', 'Vide les messages en mémoire, après confirmation.'],
+    ] },
+    { theme: 'logs', title: 'Surveiller et dépanner', cards: [
+      ['show interfaces GigabitEthernet0/1', 'Affiche l’état détaillé d’un port : débit, trafic et erreurs.'],
+      ['show interfaces counters errors', 'Résume les erreurs de chaque port d’un commutateur.'],
+      ['show arp', 'Affiche la correspondance entre adresses IP et adresses MAC.'],
+      ['show ip dhcp binding', 'Liste les adresses IP distribuées par le DHCP de l’équipement.'],
+      ['show spanning-tree', 'Affiche quels ports sont bloqués pour éviter les boucles.'],
+      ['show port-security', 'Affiche les ports protégés et leurs violations.'],
+      ['show processes cpu', 'Affiche la charge du processeur de l’équipement.'],
+      ['show users', 'Affiche qui est connecté à l’équipement.'],
+    ] },
+    { theme: 'network', title: 'Sécuriser et router', cards: [
       ['enable secret MotDePasse1', 'Protège le mode privilégié par un mot de passe.'],
       ['service password-encryption', 'Masque les mots de passe visibles dans les réglages.'],
       ['line console 0', 'Entre dans les réglages du port console.'],

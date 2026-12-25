@@ -227,8 +227,13 @@ Chaque perso a : une phrase d'**entrée**, trois phrases de **victoire** (une au
 | `drill.system_all` | Tous les systèmes |
 | `drill.system_affinities` | Mes affinités |
 | `drill.list` | Commandes |
-| `drill.list_path` | Parcours débutant |
+| `drill.list_path` | Parcours TSSR débutant |
 | `drill.levels` | Paliers |
+| `drill.theme_bases` | Bases |
+| `drill.theme_admin` | Administrer |
+| `drill.theme_logs` | Lire les logs |
+| `drill.theme_server` | Gérer un parc |
+| `drill.theme_network` | Réseau et sécurité |
 | `drill.level` | Palier {n} : {title} |
 | `drill.level_done` | terminé |
 | `drill.learned` | {n} sur {total} acquises (deux fois sans faute) |
