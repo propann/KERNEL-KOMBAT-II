@@ -56,8 +56,13 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
   👉 fermer si pas d'`auth` sous 5 s.
 - [x] 🟠 **Pas de ping/pong (heartbeat)** : un joueur dont le Wi-Fi coupe reste « fantôme » dans le salon
   et peut bloquer une chaise. 👉 ping toutes les 15 s, coupure si pas de pong.
-- [ ] 🟠 **Déconnexion en plein combat = combat annulé immédiatement**, sans résultat.
+- [~] 🟠 **Déconnexion en plein combat = combat annulé immédiatement**, sans résultat.
   👉 délai de grâce (10 s) pour revenir ; sinon victoire par forfait à l'adversaire.
+  Réglé pour les duels à la table v2 (D6) ; le duel réseau v1 annule toujours le combat.
+- [x] 🟠 **Second onglet du même compte (v2)** : l'ancien siège restait occupé et le joueur pouvait
+  apparaître dans deux salles. Réglé avec D6.
+- [ ] 🟡 **Spectateur qui change de salle (v2)** : il reste compté et reçoit encore le combat ; seul son
+  départ du jeu le retire (`table:watch` n'est pas encore envoyé par le client).
 - [x] 🟠 **`saveUsersToDisk()` synchrone à chaque commande valide** (`commandsRun += 1`) : écriture du
   fichier complet plusieurs fois par seconde en combat. 👉 compter en mémoire et sauvegarder
   en fin de match (ou toutes les 30 s).
@@ -66,6 +71,9 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
   Normal pour la V1, à faire évoluer (voir `RESEAU.md` § Évolutions).
 - [ ] 🟡 Les 3 messages `auth`, `lobby:*`, `battle:*` sont validés « à la main ». 👉 un petit schéma par
   message (zod ou fonctions de validation) dans un fichier partagé client/serveur.
+- [x] 🟠 **`/api/health` annonçait 0 joueur et aucun match** pour tout le monde v2 : seul le salon v1 était compté.
+- [ ] 🟠 **`https://kernel-kombat-ii.duckdns.org` (sans `www`) a un certificat invalide** (constaté le 24/12/2026).
+  👉 ajouter ce domaine dans Coolify, ou ne diffuser que l'adresse en `www.`.
 - [ ] 🟡 Le stage `windows_rack` (bonus) est exclu du réseau : c'est voulu ? le noter dans le code.
 - [x] 🟡 Mot de passe minimum 4 caractères : passer à 8.
 - [x] 🟡 La table `authAttempts` n'est jamais vidée (fuite mémoire lente). 👉 nettoyage toutes les minutes.
@@ -94,6 +102,10 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
   accent dans cette police, ou police de repli pour les accents.
 - [ ] 🟠 **Aperçu du perso sur l'écran de sélection** : dessiné en blocs par le code (ancien rendu),
   pas avec les sprites. 👉 utiliser le sprite `idle` (ou le grand portrait de sélection).
+- [x] 🟠 **Bannière « ROUND 1 — FIGHT! » affichée pendant toute la manche** (duels v2 et combats de
+  route). Elle s'efface après 1,5 s de combat, à chaque manche ; celles de fin restent.
+- [x] 🟠 **Barre et menu du monde par-dessus l'arène** : ils cachaient les jauges, le chrono et le
+  terminal. L'arène couvre maintenant le monde, qui ne reçoit plus ni clic ni focus (`inert`).
 - [ ] 🟠 **Combattants trop petits dans l'arène** (~70 px sur un écran de 900) : à revoir avec le
   passage aux cases de 128 px (`SPRITES.md` § 1).
 - [ ] 🟡 **Décors avec du texte incrusté** (« SUDO FIST », « ROUND 1 » sur les bords) : refaire
@@ -110,6 +122,14 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
 - [ ] 🟡 Le chargeur de sprites `initAttachedSpritesheets()` est appelé à chaque image dessinée
   (protégé par un drapeau, donc sans effet, mais à déplacer au démarrage).
 - [ ] 🟡 `FighterProfile` déclare un `assistId` et des sprites d'assist, sans visuel dédié.
+
+- [ ] 🟠 **Rack bonus libre impossible à finir** (relevé pendant J3) : le chrono affiche 99 s et repart à 99 s à
+  chaque frappe, car `mirrorRules` recopie celui du moteur ; après 140 dégâts, le moteur croit le round fini
+  et refuse les commandes alors qu'il reste des PV au rack. Le rack du mode Arcade n'est pas touché.
+- [ ] 🟡 **La pause solo n'arrête pas vraiment le chrono** : l'affichage se fige, mais `rules.ts` compte le temps réel.
+  Mesuré : 20 s de pause retirent 20 s au round dès la reprise.
+- [ ] 🟡 **Le renfort F1 affiche -14 sans enlever de PV** hors rack : le coup n'est pas transmis à `rules.ts`.
+- [ ] 🟡 **Le son réglé depuis le solo ne change pas tout de suite** : seul `App.tsx` configure le moteur audio.
 
 ## 4. Graphismes (qualité des sources)
 
@@ -133,7 +153,7 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
 
 - [ ] 🔴 **Aucune modération** : pas de signalement, pas de muet, pas de bannissement, pas de filtre.
   👉 `MODERATION.md`, tâches I1 à I3.
-- [ ] 🟠 **Pas de récupération de compte ni de suppression** : un mot de passe oublié = compte perdu ;
+- [x] 🟠 **Pas de récupération de compte ni de suppression** : un mot de passe oublié = compte perdu ;
   impossible de supprimer son compte. 👉 `DONNEES_PERSONNELLES.md`, tâches I4 à I6.
 - [ ] 🟠 **Pas de fichier `LICENSE`** : le code est visible mais pas réutilisable légalement. 👉 décision dans `LICENCE.md`, tâche L1.
 - [ ] 🟠 **Déplacements du salon lus avec `event.key`** : sur AZERTY, A va à gauche et W monte ;

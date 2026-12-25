@@ -59,7 +59,7 @@ Format de chaque tâche :
 - **À faire** : `app.set('trust proxy', 1)` ; `SESSION_SECRET` obligatoire si `NODE_ENV=production`
   (sinon arrêt avec message clair) ; `maxPayload: 4096` ; fermeture sans `auth` sous 5 s ;
   ping/pong 15 s ; nettoyage de `authAttempts` ; mot de passe ≥ 8.
-- **Fini quand** : tests manuels de `RESEAU.md` § 4.5 OK sur `kernel-kombat-ii.duckdns.org`.
+- **Fini quand** : tests manuels de `RESEAU.md` § 4.5 OK sur `www.kernel-kombat-ii.duckdns.org`.
 
 ### [x] B2 · Moins d'écritures disque, égalité, durée de frappe serveur (commit 1da4c3c)
 - **Dépend de** : B1
@@ -154,11 +154,19 @@ Format de chaque tâche :
   pendant le compte à rebours l'annule ; la file d'attente fait tourner les joueurs.
   ✅ lot 1 : `tests/tableManager.test.ts` (12 tests) + `tests/tableD5.test.ts` (3 tests WS, 2 clients).
 
-### [ ] D6 · Reconnexion et pause
+### [~] D6 · Reconnexion et pause — **duel fait** (branche `tache/D6-reconnexion-duel`)
 - **Dépend de** : D5
 - **À faire** : grâce de 10 s (combat en PAUSED), `resume` dans `hello`, forfait sinon ;
   joueur du monde gardé 10 s.
+- **Fait** : combattant coupé = siège et place gardés, phase PAUSED, chrono, surchauffes et durée de
+  frappe gelés, coups refusés ; retour sous 10 s = reprise au même état depuis `welcome.battle`, sinon
+  victoire de l'autre (`DISCONNECT`) ; 30 s de pause au plus par joueur et par match ; les deux coupés = combat annulé sans statistique ; second onglet
+  pendant un duel = le combat continue ; manche décisive déjà finie = résultat gardé ; bandeau de pause
+  côté client, nouvel essai de connexion chaque seconde pendant un duel.
+- **Reste** : garder 10 s un joueur coupé **hors combat** (il quitte la salle tout de suite) ;
+  recette en navigateur à deux joueurs (bandeau, reprise après F5).
 - **Fini quand** : test : couper un client 5 s puis revenir → combat repris, mêmes PV.
+  ✅ `tests/tableD6.test.ts` (temps simulé) + `tests/tableD6Ws.test.ts` (vrais clients WebSocket).
 
 ### [ ] D7 · Stockage SQLite + classement
 - **Dépend de** : D5
@@ -229,7 +237,7 @@ Format de chaque tâche :
 
 > **Planches RPG 17/12** — 21 PNG par thème, dont six terrains opaques de 48 × 32 tuiles, accessoires transparents et planches manquantes des deux boss. Voir [le dépôt des planches et l’index SHA-256](../assets-src/planches-violettes/2026-12-17/README.md).
 
-### [~] F1 · Menu solo et modes (branche `integration/demo-en-ligne` : accueil 4 entrées + créateur local + solo invité vs IA OK ; mode Arcade pas encore)
+### [~] F1 · Menu solo et modes (branche `integration/demo-en-ligne` : accueil 4 entrées + créateur local + solo invité vs IA OK ; mode Arcade et records locaux codés dans J3, recette en navigateur à faire)
 - **Dépend de** : C5, C6
 - **À faire** : menu SOLO : Arcade (adversaires du camp opposé puis boss Gates), Combat libre,
   Entraînement (mannequin + détail des tokens) ; records locaux.
@@ -293,7 +301,7 @@ Format de chaque tâche :
 
 ## Bloc I — Comptes, modération, données personnelles
 
-### [ ] I1 · Rôles et commandes de modération
+### [x] I1 · Rôles et commandes de modération — branche `tache/I1-I3-moderation` : rôles, `ADMIN_USERNAMES`, commandes, journal, sanctions sur v1, v2 et connexion HTTP. **Reste** `/void`, qui attend le classement.
 - **Dépend de** : D4 (fonctionne aussi sur la v1 si fait avant : l'adapter ensuite)
 - **Fichiers** : `server/moderation/*`, `src/shared/protocol/messages.ts`
 - **À faire** : champ `role` (player / moderator / admin), `ADMIN_USERNAMES` ; commandes du chat de
@@ -302,31 +310,33 @@ Format de chaque tâche :
 - **Fini quand** : tests : un joueur ne peut pas utiliser une commande de modérateur ; un muet ne peut
   plus écrire ; un banni est refusé à la connexion avec motif et date.
 
-### [ ] I2 · Filtres automatiques et anti-spam
+### [x] I2 · Filtres automatiques et anti-spam — branche `tache/I1-I3-moderation` : règles pures dans `src/shared/moderation/`, liste `words.txt`, limite d'inscriptions (`tests/moderation-filters.test.ts`, `tests/moderation.test.ts`).
 - **Dépend de** : I1
 - **À faire** : liste de mots `DATA_DIR/moderation/words.txt` rechargée toutes les 5 min, variantes l33t,
   filtrage des pseudos et messages, liens bloqués, spam → muet 5 min, limite d'inscriptions par IP.
 - **Fini quand** : tests sur une liste d'exemples (insulte, variante l33t, lien, spam, faux positifs à éviter).
 
-### [ ] I3 · Ignorer / signaler côté client + règles de conduite
+### [~] I3 · Ignorer / signaler côté client + règles de conduite — branche `tache/I1-I3-moderation` : menu d'un joueur, bandeaux, règles et case obligatoire, scénario à deux clients testé par WebSocket. **Reste** la recette à deux navigateurs et les options de chat (désactivé / amis / bulles).
 - **Dépend de** : I1, E4
 - **À faire** : menu contextuel sur un joueur (Ignorer, Signaler), options de chat, écran des règles
   à l'inscription (case obligatoire), bandeaux muet / avertissement / annonce.
 - **Fini quand** : scénario à 2 navigateurs : A ignore B → A ne voit plus B ; B signale A → un modérateur connecté est prévenu.
 
-### [ ] I4 · Codes de secours et mot de passe oublié
+### [~] I4 · Codes de secours et mot de passe oublié (branche `tache/I4-I5-compte-recuperable`)
+- **Livré** : 8 codes à l'inscription, « Mot de passe oublié ? », régénération depuis Ma fiche → Mon compte. **Reste** : `/resetpass`, qui dépend des rôles (I1). Un compte créé avant ce lot n'a pas de code : il en crée depuis Mon compte.
 - **Dépend de** : B1
 - **À faire** : 8 codes à l'inscription (affichés une fois, téléchargeables, hachés en base),
   « Mot de passe oublié ? », régénération, `/resetpass` admin (`DONNEES_PERSONNELLES.md` § 3).
 - **Fini quand** : tests : un code ne sert qu'une fois ; un mauvais code est refusé et compte comme échec de connexion.
 
-### [ ] I5 · « Mon compte » : télécharger mes données, supprimer mon compte
+### [x] I5 · « Mon compte » : télécharger mes données, supprimer mon compte (branche `tache/I4-I5-compte-recuperable`)
 - **Dépend de** : I4
 - **À faire** : export JSON, changement de mot de passe, suppression avec confirmation
   `sudo rm -rf mon-compte`, désactivation immédiate et effacement à J+7, « joueur supprimé » dans l'historique.
 - **Fini quand** : tests : compte supprimé → connexion impossible ; reconnexion avant J+7 → compte restauré.
 
-### [ ] I6 · Page Confidentialité, durées de conservation, sécurité des connexions
+### [~] I6 · Page Confidentialité, durées de conservation, sécurité des connexions
+- **Livré avec I4/I5** : 10 échecs par compte → 15 min d'attente. **Reste** : page Confidentialité et purge des journaux.
 - **Dépend de** : I5
 - **À faire** : page « Confidentialité » (texte de `DONNEES_PERSONNELLES.md` § 7) sur le site et dans le
   menu ; purge automatique (IP > 7 jours, journaux > 1 an) ; 10 échecs de connexion par compte → 15 min d'attente ;
@@ -346,12 +356,16 @@ Format de chaque tâche :
 - **À faire** : scénario de `TEXTES.md` § 2 (12 étapes, Mannequin, variantes Windows), passable, proposé à la première partie.
 - **Fini quand** : un nouveau joueur va du début à la fin du tuto sans rester bloqué ; « Passer » fonctionne à chaque étape.
 
-### [ ] J3 · Parcours du mode Arcade
+### [~] J3 · Parcours du mode Arcade — branche `tache/J3-mode-arcade` (commits 1035e20, 1d50173, 14046c9 ; corrections 246ef6a, 97a51a3, 919c84d)
 - **Dépend de** : F1
 - **À faire** : `ARCADE.md` : ordre des adversaires par camp, rivaux du même camp, courbe de difficulté,
   niveau bonus, score, continues, récompenses, fins (texte + illustration provisoire).
 - **Fini quand** : test du générateur de parcours pour les 12 persos (7 combats, jamais soi-même,
   rival en 6ᵉ, bon boss) ; une partie complète jouable.
+- **Fait** : 7 combats, bonus, rival, boss en deux phases, 3 niveaux de difficulté, score détaillé, continues,
+  12 fins, reprise et records sur l'appareil. Une partie complète passe en test automatique.
+- **Reste** : recette en navigateur, récompenses liées au compte, illustrations des fins, deux arènes et
+  Linus « Kernel Panic » à dessiner. Détail dans `ARCADE.md` § 9.
 
 ### [ ] J4 · Dialogues des PNJ et panneaux
 - **Dépend de** : E4, J1
@@ -686,6 +700,12 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 - [ ] Recette navigation RPG : spawn du Sanctuaire hors porte retour, couverture des 16 salles et trajet complet Hall → Sanctuaire → Hall. Voir [RECETTE-NAVIGATION-RPG](RECETTE-NAVIGATION-RPG.md). CI et recette réelle à faire.
 
 ### [~] Root Café — cloisons et sols (`tache/rpg-salon-architecture`)
+
+- [x] Dessiner les profils du mobilier et des accessoires latéraux. Deux planches sources RGBA, 24 variantes au total, avec coordonnées et SHA-256 dans [l’index des planches](../assets-src/planches-violettes/2026-12-19/root-cafe/INDEX.json).
+- [x] Placer les sprites latéraux dans le Root Café et régler les emprises au pied des meubles. Les tests de la carte couvrent le comptoir, les passages et les six sièges de duel. Voir [le suivi des dessins](DESSINS-RESTANTS-MONDE.md#root-café--planche-des-murs-gauche-et-droit).
+
+- [x] Dessiner le mobilier de terrasse, parvis et routes. Deux planches externes de 12 variantes chacune, avec [gabarit et emprises](PLAN-EXTERIEURS-ROOT-CAFE.md#mobilier-extérieur-à-placer).
+- [x] Raccorder le mobilier extérieur au Parc, au Parvis et à la Route 04. Les emprises suivent les bases et les graphes de navigation des salles restent praticables.
 - Base : lot remaster du salon, conserver les portes et les règles de combat.
 - Calque architecture visible et solide, sols zonés et tri de profondeur. Qualification CI + recette visuelle à réaliser.
 

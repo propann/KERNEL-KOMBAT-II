@@ -5,6 +5,8 @@ export interface RecentTableMatch {
   id: string;
   playedAt: number;
   opponent: string;
+  /** Privé au serveur : sert à effacer le nom d'un compte supprimé. */
+  opponentId?: string;
   roundsFor: number;
   roundsAgainst: number;
   outcome: 'win' | 'loss' | 'draw';
@@ -84,7 +86,7 @@ export interface NetBattleState {
   stageId: StageId;
   round: number;
   timerSec: number;
-  phase: 'COUNTDOWN' | 'FIGHT' | 'ROUND_END' | 'MATCH_OVER';
+  phase: 'COUNTDOWN' | 'FIGHT' | 'ROUND_END' | 'PAUSED' | 'MATCH_OVER'; // PAUSED : duel v2 seulement
   bannerText: string | null;
   p1: NetBattleFighter;
   p2: NetBattleFighter;

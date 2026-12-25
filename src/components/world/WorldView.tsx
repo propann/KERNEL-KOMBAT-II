@@ -20,7 +20,8 @@ import { worldAvatarFrame } from '../../shared/spritesManifest.ts';
 import { playerAvatarSheet } from '../../shared/playerAvatars.ts';
 import type { UserProfile } from '../../types/multiplayer.ts';
 import { TableBattleScreenV2 } from './TableBattleScreenV2.tsx';
-import { captureBattleEnd } from './tableBattleV2.ts';
+import { captureBattleEnd, createForfeit } from './tableBattleV2.ts';
+import { t as text } from '../../shared/content/i18n.ts';
 import { NpcDialog, type NpcDialogMessage } from './NpcDialog.tsx';
 import { FoodPanel } from './FoodPanel';
 import { RouteHuntScreen } from './RouteHuntScreen';
@@ -29,6 +30,10 @@ import { ROUTE_MONSTERS } from '../../shared/world/hunt';
 import { CAFE_VENDOR, FOOD, FOOD_ATLAS, foodPoint, foodTile, nearFood, resalePrice, rpgHp, RPG_MAX_HP, type FoodAction, type FoodInventory, type FoodPoint } from '../../shared/world/food';
 import { WorldHudActions, WorldTopBar, WorldHudDialog, WorldRoomMap, WorldInventory, WorldDex, WorldSettings, WorldGrades, hudButton, type WorldPanel } from './WorldHud';
 import type { GameSettings } from '../../types/game';
+import { ChatLines } from '../moderation/ChatLines';
+import { ModerationLayer } from '../moderation/ModerationLayer';
+import { pickPlayer } from '../moderation/pickPlayer';
+import { useModeration, type ChatLine } from '../moderation/useModeration';
 import { ChevronUp, Menu, MessageSquare } from 'lucide-react';
 import { getPersona } from '../../shared/world/personas/index.ts';
 import {
@@ -84,8 +89,10 @@ function nearestDuelTable(map: ClientMap, p: { x: number; y: number }) {
 const WALK = 90;
 const RUN = 150;
 const SEND_HZ = 15;
-const NPC_H = 72;
-const AVATAR_H = 112; // hauteur d'affichage d'un avatar (px) — 3 tuiles, lisible à côté des props 256 px
+const VIEW_WIDTH = 960;
+const VIEW_HEIGHT = 600;
+const NPC_H = 68;
+const AVATAR_H = 80;
 
 export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure, sheetOpen = false, settings, onSettings, audioEnabled, onToggleAudio }: {
   token: string; user: UserProfile; onLogout: () => void; onOpenSheet?: () => void; onOpenAdventure?: () => void;
@@ -137,11 +144,13 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
     finally { foodPendingRef.current = false; setFoodPending(false); }
   }
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sockRef = useRef<WorldSocket | null>(null);
+  const mod = useModeration(sockRef);
   const [roomName, setRoomName] = useState('…');
   const [musicRoom, setMusicRoom] = useState<string | null>(null);
   const [status, setStatus] = useState('connexion…');
   const [online, setOnline] = useState(1);
-  const [chat, setChat] = useState<Array<{ id: string; username: string; displayName?: string; color: string; text: string }>>([]);
+  const [chat, setChat] = useState<ChatLine[]>([]);
   const [notices, setNotices] = useState<string[]>([]);
   const [chatInput, setChatInput] = useState('');
   // Chat repliable : état ouvert/fermé + non-lus + salle courante (logique pure testée)
@@ -154,7 +163,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
   useEffect(() => {
     const log = chatLogRef.current;
     if (chatPanel.open && log) log.scrollTop = log.scrollHeight;
-  }, [chatPanel.open, chat, notices]);
+  }, [chatPanel.open, chat, notices, mod.lines]);
   const lastChatRoomRef = useRef<string | null>(null);
   // D5/E5 : parcours table -> arène -> salon
   const [battle, setBattle] = useState<BattleStateMsg | null>(null);
@@ -162,6 +171,9 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
   const [eventSeq, setEventSeq] = useState(0);
   const [result, setResult] = useState<BattleEndMsg | null>(null);
   const [myRematch, setMyRematch] = useState(false);
+  // D6 : limite de retour du joueur coupé, et état de notre propre connexion
+  const [graceUntil, setGraceUntil] = useState<number | null>(null);
+  const [offline, setOffline] = useState(false);
   const serverOffsetRef = useRef(0);
   const sitRetriedTableRef = useRef<string | null>(null); // retry DENIED -> autre siège, 1 fois par table
   const battleRef = useRef<BattleStateMsg | null>(null);
@@ -169,13 +181,13 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
   const resultRef = useRef<BattleEndMsg | null>(null);
   resultRef.current = result;
 
-  const sockRef = useRef<WorldSocket | null>(null);
+  const [forfeit] = useState(() => createForfeit(() => sockRef.current?.sendBattleForfeit()));
   const mapsRef = useRef<Map<string, LoadedMap>>(new Map());
   const sheetsRef = useRef<Map<string, { manifest: import('../../shared/spritesManifest.ts').SpriteManifest; image: HTMLImageElement }>>(new Map());
   const empriseRef = useRef<EmpriseMap>(empriseCache);
   const selfRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const keysRef = useRef<Set<string>>(new Set());
-  const overlaysOpen = sheetOpen || panel !== null || huntPoint !== null;
+  const overlaysOpen = sheetOpen || panel !== null || huntPoint !== null || mod.open;
   const overlaysOpenRef = useRef(overlaysOpen);
   overlaysOpenRef.current = overlaysOpen;
   useEffect(() => { if (overlaysOpen) keysRef.current.clear(); }, [overlaysOpen]);
@@ -252,8 +264,11 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         setRoomName(roomId);
         setStatus('');
         serverOffsetRef.current = serverTime - Date.now();
-        setBattle(welcomeBattle); // le serveur décide si un combat existe encore
-        if (welcomeBattle) { setHuntPoint(null); setPanel(null); }
+        setOffline(false);
+        setGraceUntil(null); // redonné juste après si l'adversaire est encore attendu
+        const resumed = forfeit.resume(welcomeBattle); // abandonné pendant la coupure : forfait renvoyé
+        setBattle(resumed); // le serveur décide si un combat existe encore
+        if (resumed) { setHuntPoint(null); setPanel(null); }
         loadMap(roomId).then((lm) => { if (lm) setRoomName(lm.map.displayName || roomId); setTick((t) => t + 1); });
       },
       onSnapshot: (roomId, players, chatLog) => {
@@ -270,13 +285,13 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         const me = players.find((p) => p.id === user.id);
         if (me) selfRef.current = { x: me.x, y: me.y };
         // chatLog est toujours fourni (par salle) : on remplace, jamais d'ajout
-        setChat((chatLog ?? []).map((c) => ({ id: c.id, username: c.username, displayName: c.displayName, color: c.color, text: c.text })));
+        setChat((chatLog ?? []).map((c) => ({ id: c.id, userId: c.userId, username: c.username, displayName: c.displayName, color: c.color, text: c.text, at: c.timestamp })));
         sitRetriedTableRef.current = null; // assise réussie (ou snapshot reçu) : le retry repart à zéro
         loadMap(roomId).then(() => setTick((t) => t + 1));
         setOnline(players.length);
       },
       onChat: (entry) => {
-        setChat((prev) => [...prev.slice(-29), { id: entry.id, username: entry.username, displayName: entry.displayName, color: entry.color, text: entry.text }]);
+        setChat((prev) => [...prev.slice(-29), { id: entry.id, userId: entry.userId, username: entry.username, displayName: entry.displayName, color: entry.color, text: entry.text, at: entry.timestamp }]);
         setChatPanel((s) => onIncomingChat(s)); // non-lu uniquement si panneau fermé
       },
       onNotice: (text) => {
@@ -302,6 +317,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       onClose: (code) => {
         if (disposed) return;
         if (sockRef.current !== sock) return; // socket fantôme remplacé : on ignore
+        setOffline(true);
         const terminal = worldCloseMessage(code);
         if (terminal) {
           sockRef.current = null;
@@ -310,6 +326,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           setNear(null);
           setOnline(0);
           setPanel(null);
+          mod.setView(null); // le motif est dans un bandeau, sous une fenêtre ouverte
           setHuntPoint(null);
           setBattle(null);
           setResult(null);
@@ -322,21 +339,24 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         if (retryTimer !== null) return; // un retry est déjà programmé
         retryTimer = window.setTimeout(() => {
           retryTimer = null;
-          retryDelay = Math.min(retryDelay * 2, 10000);
+          // en plein duel, on n'a que 10 s pour revenir : on réessaie chaque seconde
+          retryDelay = battleRef.current ? 1000 : Math.min(retryDelay * 2, 10000);
           openSocket();
         }, retryDelay);
       },
       // D5/E5 : tables + combat v2
       onTableUpdate: () => { versionRef.current++; setTick((t) => t + 1); },
       onBattleStart: (b) => { setHuntPoint(null); setPanel(null); setResult(null); setMyRematch(false); setBattle(b); },
-      onBattleState: (b) => setBattle(b),
-      onBattleEvent: (e) => { setLastEvent(e); setEventSeq((n) => n + 1); },
+      onBattleState: (b) => { if (!forfeit.isLeft(b)) setBattle(b); },
+      onBattleEvent: (e) => { if (e.k === 'disconnect') setGraceUntil(e.graceUntil); setLastEvent(e); setEventSeq((n) => n + 1); },
       // D5 finitions : on capture noms des 2 joueurs + id de table AVANT de vider le combat
-      onBattleEnd: (d) => { setResult(captureBattleEnd(d, battleRef.current)); setBattle(null); },
+      onBattleEnd: (d) => { setResult(captureBattleEnd(d, forfeit.end() ?? battleRef.current)); setBattle(null); },
       onNpcSay: (npcId, text, generated) => {
         // Lot C : réponse du PNJ -> append dans le dialogue ouvert (nom en-tête)
         setNpcMessages((prev) => [...prev, { from: npcId.charAt(0).toUpperCase() + npcId.slice(1), text, generated }]);
       },
+      onModState: mod.onState,
+      onModNotice: (notice) => mod.onNotice(notice, Date.now() + serverOffsetRef.current),
     });
       sockRef.current = sock;
       sock.connect();
@@ -517,8 +537,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       if (!loaded) return;
       const { map, tsj, img, foodPoints, crops } = loaded;
       const cafe = map.roomId === 'central_hall';
-      const playerHeight = cafe ? 80 : AVATAR_H;
-      const npcHeight = cafe ? 68 : NPC_H;
+      const playerHeight = AVATAR_H;
+      const npcHeight = NPC_H;
       const inventory = foodRef.current;
       const visiblePoints = foodPoints.filter(p => p.kind !== 'ramassage' || !inventory?.claimed.includes(p.id));
       const nearest = meNow && !seatedNow && inventory
@@ -529,10 +549,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         nearRef.current = nearest;
         setNear(nearest);
       }
-      const desiredW = map.roomId === 'central_hall' ? 1280 : 960;
-      const desiredH = map.roomId === 'central_hall' ? 800 : 600;
-      if (canvas.width !== desiredW || canvas.height !== desiredH) { canvas.width = desiredW; canvas.height = desiredH; }
-      const CW = canvas.width, CH = canvas.height;
+      const CW = VIEW_WIDTH, CH = VIEW_HEIGHT;
       const camX = Math.max(0, Math.min(map.width * map.tileW - CW, selfRef.current.x - CW / 2));
       const camY = Math.max(0, Math.min(map.height * map.tileH - CH, selfRef.current.y - CH / 2));
 
@@ -816,10 +833,11 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       for (const o of map.objects) {
         if (o.type !== 'table_screen') continue;
         const tv = sockNow.tables.get(String(o.properties.tableId));
+        const fighting = tv?.phase === 'FIGHT' || tv?.phase === 'PAUSED';
         const label = tv
           ? tv.phase === 'COUNTDOWN'
             ? `⚔ ${tv.countdown ?? ''}`
-            : tv.phase === 'FIGHT'
+            : fighting
               ? '⚔ COMBAT !'
               : tv.phase === 'RESULT'
                 ? '🏆 RÉSULTAT'
@@ -831,17 +849,17 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         const s2 = tv?.seats[1]?.displayName ?? tv?.seats[1]?.name ?? '—';
         ctx.fillStyle = 'rgba(2,6,23,0.85)';
         ctx.fillRect(Math.round(o.x), Math.round(o.y), Math.round(o.width), Math.round(o.height));
-        ctx.strokeStyle = tv?.phase === 'FIGHT' || tv?.phase === 'COUNTDOWN' ? '#fbbf24' : cafe ? '#98784f' : '#334155';
+        ctx.strokeStyle = fighting || tv?.phase === 'COUNTDOWN' ? '#fbbf24' : cafe ? '#98784f' : '#334155';
         ctx.strokeRect(Math.round(o.x) + 0.5, Math.round(o.y) + 0.5, Math.round(o.width) - 1, Math.round(o.height) - 1);
         if (cafe) {
           ctx.fillStyle = '#3a3028';
           ctx.fillRect(o.x + 3, o.y + 3, o.width - 6, 2);
-          ctx.fillStyle = tv?.phase === 'FIGHT' ? '#efb463' : '#63ad8e';
+          ctx.fillStyle = fighting ? '#efb463' : '#63ad8e';
           ctx.fillRect(o.x + 8, o.y + 11, 4, 4);
         }
         ctx.font = 'bold 11px monospace';
         ctx.textAlign = 'center';
-        ctx.fillStyle = tv?.phase === 'FIGHT' || tv?.phase === 'COUNTDOWN' ? '#fbbf24' : cafe ? '#d9c6a9' : '#94a3b8';
+        ctx.fillStyle = fighting || tv?.phase === 'COUNTDOWN' ? '#fbbf24' : cafe ? '#d9c6a9' : '#94a3b8';
         ctx.fillText(label, Math.round(o.x + o.width / 2), Math.round(o.y + 14));
         ctx.font = '9px monospace';
         ctx.fillStyle = '#e2e8f0';
@@ -877,8 +895,29 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, user.id]);
 
+  /** Clic sur un avatar : même menu que la liste « Joueurs », qui reste l'accès au clavier. */
+  function openPlayerMenu(e: React.MouseEvent<HTMLCanvasElement>) {
+    const sock = sockRef.current;
+    const map = sock && mapsRef.current.get(sock.roomId)?.map;
+    if (!sock || !map || overlaysOpen || battle || result || arcadeOpen || npcDialog) return;
+    const drawn = [...sock.players.values()].filter((p) => p.id !== user.id).map((p) => {
+      const seat = p.seat && map.objects.find((o) => o.type === 'seat' && String(o.properties.tableId) === String(p.seat!.tableId) && Number(o.properties.side) === p.seat!.side);
+      return { x: seat ? seat.x : p.x, y: seat ? seat.y : p.y, id: p.id, username: p.name, displayName: p.displayName };
+    });
+    const player = pickPlayer({ x: e.clientX, y: e.clientY }, {
+      box: e.currentTarget.getBoundingClientRect(), canvas: e.currentTarget,
+      world: { width: map.width * map.tileW, height: map.height * map.tileH },
+      center: selfRef.current, playerHeight: map.roomId === 'central_hall' ? 80 : AVATAR_H,
+    }, drawn);
+    if (!player) return;
+    e.preventDefault();
+    mod.setView({ kind: 'player', player });
+  }
+
   return (
     <div className="min-h-screen bg-[#0b0e17] text-slate-100 flex flex-col">
+      <ModerationLayer mod={mod} selfId={user.id} token={token} username={sockRef.current?.players.get(user.id)?.name ?? user.username} chatOpen={chatPanel.open} busy={!!battle} onLogout={onLogout}
+        players={[...(sockRef.current?.players.values() ?? [])].map((p) => ({ id: p.id, username: p.name, displayName: p.displayName }))} />
       {panel && <WorldHudDialog panel={panel} onClose={() => {
         setPanel(null);
         // Le bouton de comptoir est remonté quand le dialogue disparaît.
@@ -893,8 +932,9 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         {panel === 'dex' && <WorldDex token={token} onClose={() => setPanel(null)} />}
         {panel === 'settings' && <WorldSettings settings={settings} onChange={onSettings} audioEnabled={audioEnabled} onToggleAudio={onToggleAudio} />}
       </WorldHudDialog>}
-      <main aria-label="Monde du jeu" className="relative grid h-[100dvh] w-full min-w-0 place-items-center overflow-hidden bg-[#0b0e17] p-1 sm:p-2">
-        <canvas ref={canvasRef} width={960} height={600} className="h-auto w-[min(100%,160dvh)] max-w-full border border-slate-800 bg-black" style={{ imageRendering: 'pixelated' }} />
+      {/* pendant un combat, ni clic ni focus clavier dans le monde caché derrière l'arène */}
+      <main aria-label="Monde du jeu" inert={battle !== null || huntPoint !== null} className="relative grid h-[100dvh] w-full min-w-0 place-items-center overflow-hidden bg-[#0b0e17] p-1 sm:p-2">
+        <canvas ref={canvasRef} width={VIEW_WIDTH} height={VIEW_HEIGHT} onClick={openPlayerMenu} onContextMenu={openPlayerMenu} className="h-auto w-[min(100%,160dvh)] max-w-full border border-slate-800 bg-black" style={{ imageRendering: 'pixelated' }} />
         <WorldTopBar inventory={food} roomName={roomName} online={online} status={status}
           onSettings={() => { keysRef.current.clear(); setPanel('settings'); }} />
         {((near && !panel && !huntPoint && !battle && !result && !sheetOpen && !arcadeOpen && !npcDialog) || (foodNotice && !panel)) &&
@@ -923,6 +963,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
                   {onOpenAdventure && sockRef.current?.roomId === 'central_hall' && !sockRef.current?.players.get(user.id)?.seat && !battle && !result && (
                     <button type="button" className={hudButton + ' text-emerald-200'} onClick={onOpenAdventure}>Expédition</button>
                   )}
+                  <button type="button" className={hudButton} aria-haspopup="dialog" onClick={() => mod.setView({ kind: 'players' })}>{text('mod.menu.open')}</button>
+                  <button type="button" className={hudButton} aria-haspopup="dialog" onClick={() => mod.setView({ kind: 'rules' })}>{text('conduct.title')}</button>
                   <button type="button" onClick={onLogout} className={hudButton}>Quitter</button>
                 </div>
               </div>
@@ -930,7 +972,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
                 <h2 className="flex items-center gap-2 text-xs font-bold text-cyan-200"><MessageSquare size={14} aria-hidden="true" /> Chat de la salle</h2>
                 <div ref={chatLogRef} role="log" aria-live="polite" className="mt-1 flex min-h-12 max-h-[min(7rem,20dvh)] flex-col gap-1 overflow-y-auto py-1 text-xs">
                   {notices.map((n, i) => <div key={`n${i}`} className="break-words italic text-amber-200/80">— {n} —</div>)}
-                  {chat.map(c => <div key={c.id} className="break-words"><span className="font-bold" style={{ color: c.color }}>{c.displayName ?? c.username}</span><span className="text-slate-200"> : {c.text}</span></div>)}
+                  <ChatLines chat={chat} mod={mod} selfId={user.id} />
                 </div>
                 <form className="mt-1 flex rounded border border-slate-700" onSubmit={e => {
                   e.preventDefault();
@@ -1007,13 +1049,15 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           lastEvent={lastEvent}
           eventSeq={eventSeq}
           serverOffsetMs={serverOffsetRef.current}
+          graceUntil={graceUntil}
+          offline={offline}
           audioEnabled={audioEnabled}
           onToggleAudio={onToggleAudio}
           onTyping={(text) => sockRef.current?.sendBattleType(text)}
           onExecute={(text) => sockRef.current?.sendBattleExec(text)}
           onLeave={() => {
             const mySide = battle.p1.userId === user.id ? 1 : battle.p2.userId === user.id ? 2 : 0;
-            if (mySide) sockRef.current?.sendBattleForfeit(); // abandon = défaite
+            if (mySide) forfeit.leave(battle); // abandon = défaite
             setBattle(null);
           }}
         />
@@ -1033,6 +1077,11 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
               <div className="font-['Press_Start_2P'] text-sm text-amber-400 mb-4">
                 {winnerName ? `🏆 ${winnerName} remporte le duel !` : '🤝 Match nul !'}
               </div>
+              {result.reason === 'DISCONNECT' && result.winner !== 0 && (
+                <p className="text-xs text-slate-200 mb-3 font-sans">
+                  {text('battle.forfeit', { pseudo: (result.winner === 1 ? result.p2Name : result.p1Name) ?? '' })}
+                </p>
+              )}
               <div className="text-xs text-slate-400 mb-5 font-sans">
                 {result.p1Name} vs {result.p2Name} — Raison : {result.reason} — table {result.tableId}
               </div>

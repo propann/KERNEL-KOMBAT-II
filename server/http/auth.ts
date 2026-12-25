@@ -26,12 +26,22 @@ import {
 } from '../store/users.ts';
 import { normalizeDisplayName, normalizePlayerAvatarId } from '../../src/shared/playerAvatars.ts';
 import { refreshWorldUser } from '../net/worldWs.ts';
+import { t } from '../../src/shared/content/i18n.ts';
+import { registerAccountRoutes, updateUser } from './account.ts';
+import { LoginGuard } from './loginGuard.ts';
+import { createRecovery } from '../store/recovery.ts';
+import { purgeDeletedAccounts } from '../store/deletion.ts';
+import { displayNameProblem, profileTextProblem, usernameProblem, usernameTaken } from '../moderation/names.ts';
+import { createRateLimit } from '../moderation/rateLimit.ts';
+import { banMessage, recordLogin } from '../moderation/service.ts';
+import { activeMute } from '../moderation/store.ts';
+import { canSignUp, recordSignUp } from '../moderation/signupLimit.ts';
 
 export function getAuthUser(req: Request): StoredUser | null {
   const authHeader = req.headers.authorization || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined;
   const uid = verifyToken(token);
-  if (!uid) return null;
+  if (!uid || banMessage(uid, Date.now())) return null; // un banni ne garde aucun accès avec son ancien jeton
   return getUsers().find((u) => u.id === uid) ?? null;
 }
 
@@ -41,6 +51,7 @@ function toAuthenticatedProfile(user: StoredUser) {
 
 export function registerAuthRoutes(app: Express): void {
   // Simple in-memory rate limiter for auth routes
+  const guard = new LoginGuard();
   const authAttempts = new Map<string, { count: number; resetAt: number }>();
   // Purge des entrées expirées toutes les minutes (évite une fuite mémoire lente).
   setInterval(() => {
@@ -48,6 +59,7 @@ export function registerAuthRoutes(app: Express): void {
     for (const [ip, rec] of authAttempts.entries()) {
       if (rec.resetAt < now) authAttempts.delete(ip);
     }
+    guard.sweep(now);
   }, 60_000).unref();
   const authRateLimit = (req: Request, res: Response, next: NextFunction) => {
     const ip = req.ip || 'unknown';
@@ -63,6 +75,8 @@ export function registerAuthRoutes(app: Express): void {
     rec.count += 1;
     return next();
   };
+
+  registerAccountRoutes(app, { rateLimit: authRateLimit, guard, getAuthUser, toProfile: toAuthenticatedProfile });
 
   // Register account (Username + Password + Character Sheet)
   app.post('/api/auth/register', authRateLimit, (req, res) => {
@@ -90,10 +104,23 @@ export function registerAuthRoutes(app: Express): void {
         error: 'Le mot de passe doit contenir entre 8 et 64 caractères.',
       });
     }
-    if (getUsers().some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+    purgeDeletedAccounts(Date.now()); // libère d'abord les pseudos des comptes effacés
+    if (usernameTaken(username)) {
       return res.status(409).json({ error: 'Ce nom d\'utilisateur est déjà pris.' });
     }
+    const now = Date.now();
+    const problem = usernameProblem(username, now)
+      ?? (displayName === username ? null : displayNameProblem(displayName, now))
+      ?? profileTextProblem(title, now) ?? profileTextProblem(bio, now);
+    if (problem) return res.status(400).json({ error: problem });
+    if (req.body?.rulesAccepted !== true) {
+      return res.status(400).json({ error: t('conduct.required') });
+    }
+    if (!canSignUp(req.ip, now)) {
+      return res.status(429).json({ error: t('auth.signup_limit') });
+    }
 
+    const { codes: recoveryCodes, stored: recovery } = createRecovery();
     const newUser: StoredUser = {
       id: `usr_${crypto.randomBytes(8).toString('hex')}`,
       username,
@@ -106,29 +133,52 @@ export function registerAuthRoutes(app: Express): void {
       wins: 0,
       losses: 0,
       commandsRun: 0,
-      createdAt: Date.now(),
+      createdAt: now,
       displayName,
       playerAvatarId,
+      recovery,
+      rulesAcceptedAt: now,
+      lastLoginAt: now,
     };
     if (!saveUsersToDisk([...getUsers(), newUser])) {
       return res.status(503).json({ error: 'Le compte n’a pas été enregistré. Réessaie plus tard.' });
     }
     getUsers().push(newUser);
+    recordSignUp(req.ip, now);
 
     const token = signToken(newUser.id);
-    return res.status(201).json({ token, user: toAuthenticatedProfile(newUser) });
+    // Seule occasion de lire les codes en clair : le serveur n'en garde que l'empreinte.
+    res.set('Cache-Control', 'no-store');
+    return res.status(201).json({ token, user: toAuthenticatedProfile(newUser), recoveryCodes });
   });
 
   // Login with Username + Password
   app.post('/api/auth/login', authRateLimit, (req, res) => {
     const username = sanitizeText(req.body?.username, 18);
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const user = getUsers().find((u) => u.username.toLowerCase() === username.toLowerCase());
+    const now = Date.now();
+    const wait = guard.waitMinutes(username, now);
+    if (wait > 0) return res.status(429).json({ error: t('auth.too_many', { n: wait }) });
+    purgeDeletedAccounts(now);
+    const named = (name: string | undefined) => name?.toLowerCase() === username.toLowerCase();
+    // Après un renommage forcé, l'ancien pseudo sert encore à se connecter pour en choisir un autre.
+    const user = getUsers().find((u) => named(u.username)) ?? getUsers().find((u) => named(u.renamedFrom));
     if (!user || !verifyPassword(password, user.passwordHash)) {
+      guard.fail(username, now);
       return res.status(401).json({ error: 'Nom d\'utilisateur ou mot de passe incorrect.' });
     }
+    guard.succeed(username);
+    // Après le mot de passe seulement : la suspension d'un compte ne regarde que son titulaire.
+    const banned = banMessage(user.id, now);
+    if (banned) return res.status(403).json({ error: banned });
+    // Se reconnecter dans les 7 jours annule la suppression demandée.
+    const restored = user.deletionRequestedAt !== undefined;
+    if (restored && !updateUser(user, { deletionRequestedAt: undefined })) {
+      return res.status(503).json({ error: t('account.not_saved') });
+    }
+    recordLogin(user, now);
     const token = signToken(user.id);
-    return res.json({ token, user: toAuthenticatedProfile(user) });
+    return res.json({ token, user: toAuthenticatedProfile(user), ...(restored ? { restored } : {}) });
   });
 
   // Current profile
@@ -136,7 +186,8 @@ export function registerAuthRoutes(app: Express): void {
     const user = getAuthUser(req);
     if (!user) return res.status(401).json({ error: 'Non authentifié' });
     res.set('Cache-Control', 'no-store');
-    return res.json({ user: toAuthenticatedProfile(user), recentTableMatches: user.recentTableMatches ?? [] });
+    return res.json({ user: toAuthenticatedProfile(user), recentTableMatches: (user.recentTableMatches ?? []).map(({ opponentId: _private, ...match }) => match),
+      recoveryCodesLeft: user.recovery?.hashes.length ?? 0 });
   });
 
   app.post('/api/commande-dex/expliquer', async (req, res) => {
@@ -166,10 +217,16 @@ export function registerAuthRoutes(app: Express): void {
     return res.json(accountSettings);
   });
 
+  const profileEdits = createRateLimit(15, 60_000);
+  const nameChanges = createRateLimit(3, 10 * 60_000);
+
   // Update Character Sheet & Avatar
   app.patch('/api/profile', (req, res) => {
     const user = getAuthUser(req);
     if (!user) return res.status(401).json({ error: 'Non authentifié' });
+    const now = Date.now();
+    if (!profileEdits.allowed(user.id, now)) return res.status(429).json({ error: t('mod.profile_limit') });
+    profileEdits.record(user.id, now);
 
     const updated = { ...user };
     const trainingSystems: unknown = req.body?.trainingSystems;
@@ -192,11 +249,25 @@ export function registerAuthRoutes(app: Express): void {
       updated.color = req.body.color;
     }
     if (VALID_SHELLS.has(req.body?.preferredShell)) updated.preferredShell = req.body.preferredShell;
+    // Un nom ou un titre s'affiche chez toute la salle : ce serait un moyen d'écrire malgré le muet.
+    const renamed = updated.displayName !== (user.displayName ?? user.username);
+    if ((renamed || updated.title !== user.title || updated.bio !== user.bio)
+      && (user.renamedFrom !== undefined || activeMute(user.id, now))) {
+      return res.status(403).json({ error: t(user.renamedFrom !== undefined ? 'mod.profile_rename_first' : 'mod.profile_muted') });
+    }
+    if (renamed && !nameChanges.allowed(user.id, now)) return res.status(429).json({ error: t('mod.name_limit') });
+    // Seuls les textes modifiés sont contrôlés : un ancien profil reste enregistrable.
+    const problem = (renamed && updated.displayName !== user.username
+      ? displayNameProblem(updated.displayName ?? '', now, user) : null)
+      ?? (updated.title !== user.title ? profileTextProblem(updated.title, now) : null)
+      ?? (updated.bio !== user.bio ? profileTextProblem(updated.bio, now) : null);
+    if (problem) return res.status(400).json({ error: problem });
 
     if (!saveUsersToDisk(getUsers().map((entry) => entry === user ? updated : entry))) {
       return res.status(503).json({ error: 'Le profil n’a pas été enregistré. Réessaie plus tard.' });
     }
     Object.assign(user, updated);
+    if (renamed) nameChanges.record(user.id, now);
 
     // Update live lobby sprite immediately!
     const live = lobbyPlayers.get(user.id);

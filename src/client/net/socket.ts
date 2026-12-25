@@ -11,6 +11,9 @@ import {
   BattleState,
   BattleEvent,
 } from '../../shared/protocol/messages.ts';
+import { t } from '../../shared/content/i18n.ts';
+import type { ReportReason } from '../../shared/moderation/reports.ts';
+import type { Role } from '../../shared/moderation/roles.ts';
 
 export type WorldPlayerMsg = z.infer<typeof WorldPlayer>;
 export type TableViewMsg = z.infer<typeof TableView>;
@@ -25,6 +28,18 @@ export type BattleEndMsg = {
   p1Name?: string;
   p2Name?: string;
 };
+
+/** I1/I3 : état de modération du joueur et messages privés (server/moderation). */
+export interface ModStateMsg {
+  role: Role;
+  muted: { until: number | null; reason: string } | null;
+  ignored: { id: string; name: string }[];
+  renameRequired: boolean;
+}
+export interface ModNoticeMsg {
+  kind: 'info' | 'error' | 'warning' | 'announce' | 'report' | 'kick' | 'ban';
+  text: string;
+}
 
 export interface ChatEntryMsg {
   displayName?: string;
@@ -55,6 +70,9 @@ export interface WorldSocketHandlers {
   onBattleEnd?: (d: BattleEndMsg) => void;
   // Lot C : réponse d'un PNJ
   onNpcSay?: (npcId: string, text: string, generated: boolean) => void;
+  // I1/I3 : modération
+  onModState?: (state: ModStateMsg) => void;
+  onModNotice?: (notice: ModNoticeMsg) => void;
 }
 
 /** Les refus définitifs ne doivent pas déclencher une nouvelle prise de session. */
@@ -64,6 +82,8 @@ export function worldCloseMessage(code: number): string | null {
     case 4002: return 'Protocole incompatible — recharge la page.';
     case 4001: return 'Session invalide ou expirée — reconnecte-toi.';
     case 4003: return 'Session remplacée par un autre onglet — reconnecte-toi pour revenir.';
+    case 4004: return t('mod.close_banned');
+    case 4005: return t('mod.close_kicked');
     default: return null;
   }
 }
@@ -88,7 +108,7 @@ export class WorldSocket {
   connect(): void {
     this.ws = new WebSocket(this.url);
     this.ws.onopen = () => {
-      this.send('hello', { token: this.token, protocol: PROTOCOL_VERSION, resume: false });
+      this.send('hello', { token: this.token, protocol: PROTOCOL_VERSION, resume: true });
     };
     this.ws.onmessage = (ev) => this.onMessage(String(ev.data));
     // Le navigateur émet close après error. Attendre le vrai code de fermeture,
@@ -161,6 +181,14 @@ export class WorldSocket {
       case 'npc:say': {
         const d = m.d as { npcId: string; text: string; generated: boolean };
         this.handlers.onNpcSay?.(d.npcId, d.text, d.generated);
+        break;
+      }
+      case 'mod:state': {
+        this.handlers.onModState?.(m.d as ModStateMsg);
+        break;
+      }
+      case 'mod:notice': {
+        this.handlers.onModNotice?.(m.d as ModNoticeMsg);
         break;
       }
       case 'room:enter': {
@@ -242,6 +270,14 @@ export class WorldSocket {
 
   sendNpcTalk(npcId: string, text: string): void {
     this.send('npc:talk', { npcId, text });
+  }
+
+  sendIgnore(userId: string, ignore: boolean): void {
+    this.send('mod:ignore', { userId, ignore });
+  }
+
+  sendReport(userId: string, reason: ReportReason, details: string): void {
+    this.send('mod:report', { userId, reason, details });
   }
 
   close(): void {
