@@ -2838,10 +2838,32 @@
               "value": 14
             }
           ]
+        },
+        {
+          "id": 20,
+          "type": "route_monster",
+          "name": "fantome-bsod",
+          "point": true,
+          "x": 400,
+          "y": 656,
+          "width": 0,
+          "height": 0,
+          "properties": [
+            {
+              "name": "foodId",
+              "type": "string",
+              "value": "fantome-bsod"
+            },
+            {
+              "name": "monster",
+              "type": "string",
+              "value": "fantome-bsod"
+            }
+          ]
         }
       ]
     }
   ],
-  "nextobjectid": 20,
+  "nextobjectid": 21,
   "nextlayerid": 4
 }

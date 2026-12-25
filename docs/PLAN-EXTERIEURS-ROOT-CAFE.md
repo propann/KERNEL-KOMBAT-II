@@ -4,7 +4,7 @@ Le dessin du 17 décembre donne la géographie et les noms, pas la grille de col
 
 | Repère du dessin | Déjà accessible dans le monde en ligne | Travail à faire |
 | --- | --- | --- |
-| Root Café et Carrefour central / tournoi | `central_hall` (départ, trois duels à deux) et `arena` par sa porte nord | Extérieur de jonction propre et identifiable ; conserver les accès et les sièges |
+| Root Café et Carrefour central / tournoi | `central_hall` (départ, huit duels à deux) et `arena` par sa porte nord | Extérieur de jonction propre et identifiable ; conserver les accès et les sièges |
 | Route 01 · Champ de Bugs et Parc des Daemons, sud-ouest | `central_hall ↔ park` ; tuiles d’herbe, d’eau et de sentiers dans `overworld.tsj` | Habiller et signaler le chemin depuis le Café, avec un pont praticable et un retour clair |
 | Terres du logiciel libre, Temple Linux et Cathédrale du Noyau, ouest | `park ↔ temple_linux ↔ cathedrale_linux` | Rendre les étapes et le Pont de la Compilation lisibles ; réutiliser les façades et tuiles disponibles |
 | Empire propriétaire, Temple Windows et Cathédrale du Système, est | `park ↔ temple_windows ↔ cathedrale_windows` | Différencier l’ambiance, poser l’Avenue du Registre et le Pont du Runtime selon la géographie du plan |

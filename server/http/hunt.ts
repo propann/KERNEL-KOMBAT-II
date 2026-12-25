@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import { z } from 'zod';
 import { createCpu } from '../../src/shared/combat/cpu.ts';
-import { nearFood, startFood, rpgHp, withRpgHp, RPG_MAX_HP, RPG_RECOVERY_HP, type FoodPoint } from '../../src/shared/world/food.ts';
+import { ROAM_SLACK } from '../../src/shared/world/roam.ts';
+import { monsterAt, nearFood, startFood, rpgHp, withRpgHp, RPG_MAX_HP, RPG_RECOVERY_HP, type FoodPoint } from '../../src/shared/world/food.ts';
 import { HUNT_COOLDOWN_MS, ROUTE_MONSTERS } from '../../src/shared/world/hunt.ts';
 import { gradeAfterVictory, masterBlock, masterFor, normalizeGrade } from '../../src/shared/world/grades.ts';
 import { getUsers, normalizeShellPack, saveUsersToDisk, type StoredUser } from '../store/users.ts';
@@ -82,8 +83,12 @@ export function registerHuntRoutes(app: Express, now = Date.now, rand = Math.ran
     const room = player?.roomId;
     if (!player || player.seat || !room) return res.status(409).json({ error: 'Rejoins la route et reste debout.' });
     if (action.kind === 'start') {
-      const point = world.mapOf(room).food?.find((p): p is MonsterPoint => p.kind === 'monstre' && p.id === action.point);
-      if (!point || !nearFood(player, point)) return res.status(409).json({ error: 'Approche-toi du monstre.' });
+      const home = world.mapOf(room).food?.find((p): p is MonsterPoint => p.kind === 'monstre' && p.id === action.point);
+      // Un combat en cours reste là où la créature a été abordée ; sinon on prend sa position du moment.
+      const engaged = run && !run.outcome && run.roomId === room && run.point.id === action.point ? run.point : null;
+      const { x, y } = engaged ?? (home ? monsterAt(home, time) : { x: 0, y: 0 });
+      const point = home && { ...home, x, y };
+      if (!point || !nearFood(player, point, ROAM_SLACK)) return res.status(409).json({ error: 'Approche-toi du monstre.' });
       const master = masterFor(point.monster);
       if (master) {
         if (master.room !== room) return res.status(409).json({ error: 'Maître indisponible dans cette salle.' });
@@ -110,7 +115,7 @@ export function registerHuntRoutes(app: Express, now = Date.now, rand = Math.ran
     } else if (!run || run.body.battleId !== action.battle) {
       return res.status(409).json({ error: 'Ce combat n’est plus actif.' });
     }
-    if (!run || run.roomId !== room || !nearFood(player, run.point)) {
+    if (!run || run.roomId !== room || !nearFood(player, run.point, ROAM_SLACK)) {
       active.delete(user.id); clearHuntActive(user.id);
       return res.status(409).json({ error: 'Tu as quitté le combat.' });
     }

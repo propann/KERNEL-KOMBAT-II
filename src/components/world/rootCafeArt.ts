@@ -6,7 +6,7 @@ function stepRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number
   ctx.fillRect(x + w - corner, y + corner, corner, h - corner * 2);
 }
 
-/** Warm arcade floor accents that carry no gameplay or collision properties. */
+/** Tapis sous chaque table de duel ; aucun effet sur le jeu ni sur les collisions. */
 export function drawCafeFloor(ctx: CanvasRenderingContext2D, map: ClientMap) {
   ctx.save();
   for (const object of map.objects) {
@@ -32,24 +32,6 @@ export function drawCafeFloor(ctx: CanvasRenderingContext2D, map: ClientMap) {
     for (const dx of [11, w - 15]) {
       ctx.fillRect(x + dx, y + 10, 4, 4);
       ctx.fillRect(x + dx, y + h - 14, 4, 4);
-    }
-  }
-
-  // Les bandes de cuivre reprennent l’axe des portes, sans créer un autre passage.
-  const exits = map.objects.filter(o => o.type === 'door');
-  const north = exits.find(o => o.y === 0);
-  const south = exits.find(o => o.y > map.height * map.tileH / 2);
-  if (north && south && north.x === south.x && north.width === south.width) {
-    const bottom = south.y + south.height;
-    const offset = north.x + north.width / 2;
-    ctx.fillStyle = 'rgba(217,165,102,.46)';
-    for (const x of [offset - 36, offset + 34]) {
-      ctx.fillRect(x, north.height, 2, bottom - north.height * 2);
-    }
-    ctx.fillStyle = 'rgba(182,140,99,.25)';
-    for (let y = north.height + 12; y < south.y; y += 64) {
-      ctx.fillRect(offset - 37, y, 4, 4);
-      ctx.fillRect(offset + 33, y, 4, 4);
     }
   }
   ctx.restore();

@@ -182,7 +182,7 @@ describe('D5/E5 lot 1 — table double v2 sur /ws (vrais clients)', () => {
     expect(wA.d.battle).toBeNull();
     await B.waitFor((m) => m.t === 'welcome');
     const snap = await A.waitFor((m) => m.t === 'room:snapshot' && m.d.roomId === 'central_hall');
-    expect(snap.d.tables.map((t: any) => t.id).sort()).toEqual(['central_hall:1', 'central_hall:2', 'central_hall:3']);
+    expect(snap.d.tables.map((t: any) => t.id).sort()).toEqual(Array.from({ length: 8 }, (_, i) => `central_hall:${i + 1}`));
     expect(snap.d.tables[0].phase).toBe('FREE');
 
     // Le choix dans Ma fiche ne remplace ni l'identifiant ni le combattant d'arène.

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Align the visible artwork and physical furniture in the Root Café.
+"""REMPLACÉ par build_root_cafe.py (25/12) : ne plus lancer sur la carte actuelle.
+
+Align the visible artwork and physical furniture in the Root Café.
 
 Coordinates are world pixels. A solid object's depth is its footprint at
 floor level, not the height of its art. Keep walls as tiles and store the

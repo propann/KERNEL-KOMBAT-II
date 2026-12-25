@@ -19767,28 +19767,6 @@
           ]
         },
         {
-          "id": 96,
-          "type": "route_monster",
-          "name": "golem-rouille",
-          "point": true,
-          "x": 1552,
-          "y": 784,
-          "width": 0,
-          "height": 0,
-          "properties": [
-            {
-              "name": "foodId",
-              "type": "string",
-              "value": "golem-rouille"
-            },
-            {
-              "name": "monster",
-              "type": "string",
-              "value": "golem-rouille"
-            }
-          ]
-        },
-        {
           "id": 97,
           "type": "door",
           "x": 1504,

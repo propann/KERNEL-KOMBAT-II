@@ -2678,10 +2678,32 @@
               "value": "golem-rouille"
             }
           ]
+        },
+        {
+          "id": 15,
+          "type": "route_monster",
+          "name": "golem-rouille",
+          "point": true,
+          "x": 880,
+          "y": 336,
+          "width": 0,
+          "height": 0,
+          "properties": [
+            {
+              "name": "foodId",
+              "type": "string",
+              "value": "golem-rouille"
+            },
+            {
+              "name": "monster",
+              "type": "string",
+              "value": "golem-rouille"
+            }
+          ]
         }
       ]
     }
   ],
-  "nextobjectid": 15,
+  "nextobjectid": 16,
   "nextlayerid": 4
 }
