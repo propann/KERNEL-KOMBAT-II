@@ -1,7 +1,7 @@
 // Vue du monde v2 (E2/E3-lite) : canvas 2D, carte .tmj du serveur, avatars issus des
 // planches découpées (spritesManifest), mouvements clavier -> room:move (15 Hz),
 // portes -> room:door, autres joueurs interpolés depuis room:delta.
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   WorldSocket,
   worldWsUrl,
@@ -25,6 +25,8 @@ import type { UserProfile } from '../../types/multiplayer.ts';
 import { TableBattleScreenV2 } from './TableBattleScreenV2.tsx';
 import { captureBattleEnd, createForfeit } from './tableBattleV2.ts';
 import { t as text } from '../../shared/content/i18n.ts';
+import { TrainingScreen } from '../TrainingScreen';
+import { normalizeTrainingSystems } from '../../shared/trainingAffinities';
 import { NpcDialog, type NpcDialogMessage } from './NpcDialog.tsx';
 import { FoodPanel } from './FoodPanel';
 import { RouteHuntScreen } from './RouteHuntScreen';
@@ -86,6 +88,11 @@ async function fetchEmprise(sheet: string): Promise<Record<string, { tuiles: [nu
   const items = raw.items ?? {};
   empriseCache.set(sheet, items);
   return items;
+}
+
+/** Borne à portée : le mini-jeu du hall ou le terminal d'entraînement du labo. */
+function nearestArcade(map: ClientMap, p: { x: number; y: number }) {
+  return map.objects.find(o => o.type === 'arcade' && Math.hypot(p.x - o.x - o.width / 2, p.y - o.y - o.height / 2) < 96);
 }
 
 function nearestDuelTable(map: ClientMap, p: { x: number; y: number }) {
@@ -194,7 +201,9 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
   const empriseRef = useRef<EmpriseMap>(empriseCache);
   const selfRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const keysRef = useRef<Set<string>>(new Set());
-  const overlaysOpen = sheetOpen || panel !== null || huntPoint !== null || mod.open;
+  const [training, setTraining] = useState(false); // terminal d'entraînement du labo
+  const affinities = useMemo(() => normalizeTrainingSystems(user.trainingSystems), [user.trainingSystems]);
+  const overlaysOpen = training || sheetOpen || panel !== null || huntPoint !== null || mod.open;
   const overlaysOpenRef = useRef(overlaysOpen);
   overlaysOpenRef.current = overlaysOpen;
   useEffect(() => { if (overlaysOpen) keysRef.current.clear(); }, [overlaysOpen]);
@@ -449,13 +458,10 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
               sockNow.sendSit(tableId, side);
             } else {
               // Lot B : E près de la borne arcade -> ouvrir Command Arcade
-              const cab = loaded.map.objects.find((o) => {
-                if (o.type !== 'arcade') return false;
-                const cx = o.x + o.width / 2, cy = o.y + o.height / 2;
-                return Math.hypot(me.x - cx, me.y - cy) < 96;
-              });
+              const cab = nearestArcade(loaded.map, me);
               if (cab) {
                 keysRef.current.clear(); // on ne bouge pas sous l'overlay
+                if (cab.properties.mode === 'entrainement') { setTraining(true); return; }
                 arcadeOpenRef.current = true;
                 setArcadeOpen(true);
                 return;
@@ -901,8 +907,9 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       }
       ctx.restore();
       const table = meNow && nearestDuelTable(map, meNow);
-      if (meNow && (meNow.seat || table)) {
-        const label = meNow.seat ? 'E : se lever · duel dès que deux joueurs sont assis' : 'E : s’asseoir · duel à deux joueurs';
+      const station = meNow && !meNow.seat && !table ? nearestArcade(map, meNow) : undefined;
+      if (meNow && (meNow.seat || table || station?.properties.mode === 'entrainement')) {
+        const label = !meNow.seat && !table ? text('drill.terminal') : meNow.seat ? 'E : se lever · duel dès que deux joueurs sont assis' : 'E : s’asseoir · duel à deux joueurs';
         ctx.font = 'bold 14px monospace';
         const width = ctx.measureText(label).width + 24;
         ctx.fillStyle = '#0b1325'; ctx.fillRect((CW - width) / 2, CH - 38, width, 28);
@@ -963,7 +970,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         {panel === 'settings' && <WorldSettings settings={settings} onChange={onSettings} audioEnabled={audioEnabled} onToggleAudio={onToggleAudio} />}
       </WorldHudDialog>}
       {/* pendant un combat, ni clic ni focus clavier dans le monde caché derrière l'arène */}
-      <main aria-label="Monde du jeu" inert={battle !== null || huntPoint !== null} className="relative grid h-[100dvh] w-full min-w-0 place-items-center overflow-hidden bg-[#0b0e17] p-1 sm:p-2">
+      <main aria-label="Monde du jeu" inert={battle !== null || huntPoint !== null || training} className="relative grid h-[100dvh] w-full min-w-0 place-items-center overflow-hidden bg-[#0b0e17] p-1 sm:p-2">
         <canvas ref={canvasRef} width={VIEW_WIDTH} height={VIEW_HEIGHT} onClick={openPlayerMenu} onContextMenu={openPlayerMenu} className="h-auto w-[min(100%,160dvh)] max-w-full border border-slate-800 bg-black" style={{ imageRendering: 'pixelated' }} />
         <WorldTopBar inventory={food} roomName={roomName} online={online} status={status}
           onSettings={() => { keysRef.current.clear(); setPanel('settings'); }} />
@@ -1034,6 +1041,14 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         <Suspense fallback={<div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 text-amber-300 font-arcade text-xs">CHARGEMENT DE LA BORNE…</div>}>
           <CommandArcadeGame onExit={() => setArcadeOpen(false)} />
         </Suspense>
+      )}
+
+      {/* Terminal d'entraînement du Labo Linux ; Échap ou le bouton rend les contrôles */}
+      {training && (
+        <div role="dialog" aria-modal="true" aria-label={text('drill.title')} className="fixed inset-0 z-40 overflow-y-auto bg-slate-950 px-4 py-6"
+          onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setTraining(false); } }}>
+          <TrainingScreen embedded token={token} affinities={affinities} closeLabel={text('drill.close')} onClose={() => setTraining(false)} />
+        </div>
       )}
 
       {/* Lot C : dialogue PNJ (E près d'un PNJ), Échap ferme et rend les contrôles */}
