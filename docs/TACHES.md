@@ -3,6 +3,9 @@
 > Chaque tâche est faite pour **une session d'IA de code** (une branche, une PR).
 > Règles de travail : voir `CLAUDE.md` à la racine.
 > Statuts : `[ ]` à faire · `[~]` en cours (mettre le nom de la branche) · `[x]` fait (mettre le commit).
+> Un lot livré et **fusionné dans la branche de recette** porte la mention `Fusionné` avec le SHA de la recette.
+> `[x]` seulement si tous les points de « À faire » sont livrés **et** que le « Fini quand » est couvert par un
+> test ; sinon `[~]`, avec la mention `Fusionné` et ce qui reste.
 > **Ne pas commencer une tâche dont une dépendance n'est pas `[x]`.**
 
 Format de chaque tâche :
@@ -154,7 +157,7 @@ Format de chaque tâche :
   pendant le compte à rebours l'annule ; la file d'attente fait tourner les joueurs.
   ✅ lot 1 : `tests/tableManager.test.ts` (12 tests) + `tests/tableD5.test.ts` (3 tests WS, 2 clients).
 
-### [~] D6 · Reconnexion et pause — **duel fait** (branche `tache/D6-reconnexion-duel`)
+### [~] D6 · Reconnexion et pause — **duel fait** (branche `tache/D6-reconnexion-duel`, **Fusionné** en recette au `12c94f5` le 25/12/2026)
 - **Dépend de** : D5
 - **À faire** : grâce de 10 s (combat en PAUSED), `resume` dans `hello`, forfait sinon ;
   joueur du monde gardé 10 s.
@@ -163,7 +166,7 @@ Format de chaque tâche :
   victoire de l'autre (`DISCONNECT`) ; 30 s de pause au plus par joueur et par match ; les deux coupés = combat annulé sans statistique ; second onglet
   pendant un duel = le combat continue ; manche décisive déjà finie = résultat gardé ; bandeau de pause
   côté client, nouvel essai de connexion chaque seconde pendant un duel.
-- **Reste** : garder 10 s un joueur coupé **hors combat** (il quitte la salle tout de suite) ;
+- **Reste, hors de cette tâche** : garder 10 s un joueur coupé **hors combat** (il quitte la salle tout de suite) ;
   recette en navigateur à deux joueurs (bandeau, reprise après F5).
 - **Fini quand** : test : couper un client 5 s puis revenir → combat repris, mêmes PV.
   ✅ `tests/tableD6.test.ts` (temps simulé) + `tests/tableD6Ws.test.ts` (vrais clients WebSocket).
@@ -237,7 +240,7 @@ Format de chaque tâche :
 
 > **Planches RPG 17/12** — 21 PNG par thème, dont six terrains opaques de 48 × 32 tuiles, accessoires transparents et planches manquantes des deux boss. Voir [le dépôt des planches et l’index SHA-256](../assets-src/planches-violettes/2026-12-17/README.md).
 
-### [~] F1 · Menu solo et modes (branche `integration/demo-en-ligne` : accueil 4 entrées + créateur local + solo invité vs IA OK ; mode Arcade et records locaux codés dans J3, recette en navigateur à faire)
+### [~] F1 · Menu solo et modes (branche `integration/demo-en-ligne` : accueil 4 entrées + créateur local + solo invité vs IA OK ; mode Arcade et records locaux codés dans J3 ; **Fusionné** en recette au `12c94f5` le 25/12/2026 ; recette en navigateur à faire)
 - **Dépend de** : C5, C6
 - **À faire** : menu SOLO : Arcade (adversaires du camp opposé puis boss Gates), Combat libre,
   Entraînement (mannequin + détail des tokens) ; records locaux.
@@ -301,7 +304,7 @@ Format de chaque tâche :
 
 ## Bloc I — Comptes, modération, données personnelles
 
-### [x] I1 · Rôles et commandes de modération — branche `tache/I1-I3-moderation` : rôles, `ADMIN_USERNAMES`, commandes, journal, sanctions sur v1, v2 et connexion HTTP. **Reste** `/void`, qui attend le classement.
+### [x] I1 · Rôles et commandes de modération — branche `tache/I1-I3-moderation` : rôles, `ADMIN_USERNAMES`, commandes, journal, sanctions sur v1, v2 et connexion HTTP (**Fusionné** en recette au `12c94f5` le 25/12/2026). **Reste** `/void`, qui attend le classement.
 - **Dépend de** : D4 (fonctionne aussi sur la v1 si fait avant : l'adapter ensuite)
 - **Fichiers** : `server/moderation/*`, `src/shared/protocol/messages.ts`
 - **À faire** : champ `role` (player / moderator / admin), `ADMIN_USERNAMES` ; commandes du chat de
@@ -310,26 +313,27 @@ Format de chaque tâche :
 - **Fini quand** : tests : un joueur ne peut pas utiliser une commande de modérateur ; un muet ne peut
   plus écrire ; un banni est refusé à la connexion avec motif et date.
 
-### [x] I2 · Filtres automatiques et anti-spam — branche `tache/I1-I3-moderation` : règles pures dans `src/shared/moderation/`, liste `words.txt`, limite d'inscriptions (`tests/moderation-filters.test.ts`, `tests/moderation.test.ts`).
+### [x] I2 · Filtres automatiques et anti-spam — branche `tache/I1-I3-moderation` : règles pures dans `src/shared/moderation/`, liste `words.txt`, limite d'inscriptions (`tests/moderation-filters.test.ts`, `tests/moderation.test.ts`, **Fusionné** en recette au `12c94f5` le 25/12/2026).
 - **Dépend de** : I1
 - **À faire** : liste de mots `DATA_DIR/moderation/words.txt` rechargée toutes les 5 min, variantes l33t,
   filtrage des pseudos et messages, liens bloqués, spam → muet 5 min, limite d'inscriptions par IP.
 - **Fini quand** : tests sur une liste d'exemples (insulte, variante l33t, lien, spam, faux positifs à éviter).
 
-### [~] I3 · Ignorer / signaler côté client + règles de conduite — branche `tache/I1-I3-moderation` : menu d'un joueur, bandeaux, règles et case obligatoire, scénario à deux clients testé par WebSocket. **Reste** la recette à deux navigateurs et les options de chat (désactivé / amis / bulles).
+### [~] I3 · Ignorer / signaler côté client + règles de conduite — branche `tache/I1-I3-moderation` : menu d'un joueur, bandeaux, règles et case obligatoire, scénario à deux clients testé par WebSocket. **Fusionné** en recette au `12c94f5` le 25/12/2026. **Reste** la recette à deux navigateurs et les options de chat (désactivé / amis / bulles).
 - **Dépend de** : I1, E4
 - **À faire** : menu contextuel sur un joueur (Ignorer, Signaler), options de chat, écran des règles
   à l'inscription (case obligatoire), bandeaux muet / avertissement / annonce.
 - **Fini quand** : scénario à 2 navigateurs : A ignore B → A ne voit plus B ; B signale A → un modérateur connecté est prévenu.
 
-### [~] I4 · Codes de secours et mot de passe oublié (branche `tache/I4-I5-compte-recuperable`)
-- **Livré** : 8 codes à l'inscription, « Mot de passe oublié ? », régénération depuis Ma fiche → Mon compte. **Reste** : `/resetpass`, qui dépend des rôles (I1). Un compte créé avant ce lot n'a pas de code : il en crée depuis Mon compte.
+### [~] I4 · Codes de secours et mot de passe oublié (branche `tache/I4-I5-compte-recuperable`, **Fusionné** en recette au `12c94f5` le 25/12/2026)
+- **Livré** : 8 codes à l'inscription, « Mot de passe oublié ? », régénération depuis Ma fiche → Mon compte. **Reste** : `/resetpass`, qui dépend des rôles (I1) — I1 est fusionné, la commande reste à coder. Un compte créé avant ce lot n'a pas de code : il en crée depuis Mon compte.
+- **Dépendance** : I5 est `[x]` alors que cette tâche reste `[~]` ; ce n'est pas une incohérence, I5 ne dépend pas de `/resetpass`.
 - **Dépend de** : B1
 - **À faire** : 8 codes à l'inscription (affichés une fois, téléchargeables, hachés en base),
   « Mot de passe oublié ? », régénération, `/resetpass` admin (`DONNEES_PERSONNELLES.md` § 3).
 - **Fini quand** : tests : un code ne sert qu'une fois ; un mauvais code est refusé et compte comme échec de connexion.
 
-### [x] I5 · « Mon compte » : télécharger mes données, supprimer mon compte (branche `tache/I4-I5-compte-recuperable`)
+### [x] I5 · « Mon compte » : télécharger mes données, supprimer mon compte (branche `tache/I4-I5-compte-recuperable`, **Fusionné** en recette au `12c94f5` le 25/12/2026)
 - **Dépend de** : I4
 - **À faire** : export JSON, changement de mot de passe, suppression avec confirmation
   `sudo rm -rf mon-compte`, désactivation immédiate et effacement à J+7, « joueur supprimé » dans l'historique.
@@ -356,7 +360,7 @@ Format de chaque tâche :
 - **À faire** : scénario de `TEXTES.md` § 2 (12 étapes, Mannequin, variantes Windows), passable, proposé à la première partie.
 - **Fini quand** : un nouveau joueur va du début à la fin du tuto sans rester bloqué ; « Passer » fonctionne à chaque étape.
 
-### [~] J3 · Parcours du mode Arcade — branche `tache/J3-mode-arcade` (commits 1035e20, 1d50173, 14046c9 ; corrections 246ef6a, 97a51a3, 919c84d)
+### [~] J3 · Parcours du mode Arcade — branche `tache/J3-mode-arcade` (commits 1035e20, 1d50173, 14046c9 ; corrections 246ef6a, 97a51a3, 919c84d ; **Fusionné** en recette au `12c94f5` le 25/12/2026)
 - **Dépend de** : F1
 - **À faire** : `ARCADE.md` : ordre des adversaires par camp, rivaux du même camp, courbe de difficulté,
   niveau bonus, score, continues, récompenses, fins (texte + illustration provisoire).
@@ -364,7 +368,7 @@ Format de chaque tâche :
   rival en 6ᵉ, bon boss) ; une partie complète jouable.
 - **Fait** : 7 combats, bonus, rival, boss en deux phases, 3 niveaux de difficulté, score détaillé, continues,
   12 fins, reprise et records sur l'appareil. Une partie complète passe en test automatique.
-- **Reste** : recette en navigateur, récompenses liées au compte, illustrations des fins, deux arènes et
+- **Reste** : recette en navigateur (aucune partie jouée à la main sur le SHA fusionné), récompenses liées au compte, illustrations des fins, deux arènes et
   Linus « Kernel Panic » à dessiner. Détail dans `ARCADE.md` § 9.
 
 ### [ ] J4 · Dialogues des PNJ et panneaux

@@ -31,19 +31,26 @@
 | `LICENCE.md` | choix de la licence du code et des contenus | toi |
 | `../CLAUDE.md`, `../AGENTS.md` | règles de travail des IA de code dans le dépôt | IA de code |
 
-## État des lieux (15/12/2026)
+## État des lieux (25/12/2026)
+
+Le tableau du 15/12 est remplacé : il annonçait « aucun test » et « monde à plusieurs salles à construire ».
 
 | Partie | État |
 |---|---|
-| Analyse des commandes → dégâts | ✅ fonctionne, cœur du jeu |
-| Combat solo vs IA | ✅ jouable |
-| Comptes, salon unique, 1 table, spectateurs, bot | ✅ fonctionne (v1) |
-| Monde à plusieurs salles et plusieurs tables | ❌ à construire |
-| Intro | ❌ à construire |
-| Sprites | 🟠 7 poses, qualité inégale, persos incohérents → à refaire |
-| Déploiement Coolify | ✅ prêt, 🔴 3 réglages à corriger |
-| Tests | ❌ aucun |
+| Analyse des commandes → dégâts | ✅ un seul moteur, `src/shared/combat/rules.ts` |
+| Combat solo vs IA | ✅ jouable, poses d'arène pour tous les combattants |
+| Comptes, salon v2, tables, spectateurs | ✅ comptes serveur, 8 codes de secours, export, suppression, duel v1 et v2 |
+| Modération | ✅ rôles, sanctions, filtres, signalements — fusionné en recette au `12c94f5` |
+| Monde à plusieurs salles et plusieurs tables | ✅ 19 cartes Tiled : hall, salon, parc, routes, temples, cathédrales, mine, sanctuaire |
+| Mode Arcade | ✅ 7 combats, bonus, rival, boss, 12 fins — recette en navigateur restante (J3) |
+| Intro | ❌ à construire (G1) |
+| Sprites | ✅ arène et salon complets, assise fixe réelle par côté |
+| Déploiement Coolify | 🟠 image construite et testée sur ALPHA (1,39 Go, conteneur *healthy*) ; la production sert `fde9c10`, `deploy/coolify` est 67 commits derrière |
+| Tests | ✅ **930 tests / 65 fichiers**, couverture 98,7 % des lignes |
 | Compilation TypeScript | ✅ sans erreur |
+
+Deux conseils de ce document sont historiques : **Phaser 3** (la vue monde est un canvas 2D maison, E2) et le
+« candidat courant » figé (voir `../COOLIFY.md`, qui interdit de figer un SHA candidat).
 
 ## Les étapes
 

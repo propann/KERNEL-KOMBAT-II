@@ -164,6 +164,11 @@ Un seul conteneur suffit largement (un salon, quelques dizaines de joueurs).
 | Instances | **1 seule** (l'état du salon est en mémoire : 2 conteneurs = 2 salons séparés) |
 | Ressources | 256 Mo de RAM suffisent ; 0,5 CPU |
 
+> **Constat du 25/12/2026 :** la production sert `fde9c10` (relevé sur `/api/health`, `build.sha`), qui vient
+> de la ligne de recette ; `deploy/coolify` s'arrête 67 commits plus tôt et ne contient donc pas ce SHA.
+> La branche de déploiement reste `deploy/coolify` : l'écart se résorbe à la prochaine promotion, pas en
+> changeant la source Coolify.
+
 ### 4.2 Variables d'environnement
 
 | Variable | Valeur | Obligatoire |

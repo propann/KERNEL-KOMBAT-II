@@ -43,14 +43,20 @@ describe('mots interdits', () => {
   });
 
   it('reste rapide sur un texte fait pour le ralentir, même avec une longue liste', () => {
-    // « ㌖ » se déplie en six lettres. Avant correction : plus d'une seconde. Large marge pour une machine chargée.
+    // « ㌖ » se déplie en six lettres. Avant correction : plus d'une seconde.
+    // On garde la meilleure des cinq passes : une machine chargée (couverture, build en parallèle)
+    // allonge une mesure isolée, jamais les cinq. Une vraie régression remonte aussi le minimum.
     const long = compileWordFilter([...DEFAULT_FORBIDDEN_WORDS, ...Array.from({ length: 100 }, (_, i) => `*mot${i}*`)]);
-    const started = performance.now();
-    for (const text of ['㌖', 'ﷺ', 'n', 'con']) {
-      maskForbiddenWords(long, text.repeat(140));
-      containsLink(text.repeat(140));
+    let best = Number.POSITIVE_INFINITY;
+    for (let pass = 0; pass < 5; pass += 1) {
+      const started = performance.now();
+      for (const text of ['㌖', 'ﷺ', 'n', 'con']) {
+        maskForbiddenWords(long, text.repeat(140));
+        containsLink(text.repeat(140));
+      }
+      best = Math.min(best, performance.now() - started);
     }
-    expect(performance.now() - started).toBeLessThan(600);
+    expect(best).toBeLessThan(600);
   });
 
   it('accepte des entrées quelconques sans jamais planter', () => {
