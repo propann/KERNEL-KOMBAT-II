@@ -2,12 +2,27 @@
 // Partie DOM : fetch du JSON + chargement de l'image + drawImage d'une frame.
 import { frameAt, parseManifest, type SpriteManifest } from '../shared/spritesManifest.ts';
 
-const cache = new Map<string, { manifest: SpriteManifest; image: HTMLImageElement }>();
+type LoadedSheet = { manifest: SpriteManifest; image: HTMLImageElement };
 
-/** Charge (et met en cache) le manifeste + la planche d'un perso. */
-export async function loadSpriteSheet(name: string): Promise<{ manifest: SpriteManifest; image: HTMLImageElement }> {
+/** Délai avant de redemander une planche en échec. */
+export const SHEET_RETRY_MS = 3000;
+const cache = new Map<string, Promise<LoadedSheet>>();
+
+/**
+ * Charge (et met en cache) le manifeste + la planche d'un perso.
+ * La promesse est gardée dès la demande : les boucles de rendu appellent cette fonction à chaque
+ * image, et sans cela chaque planche en cours de chargement repartait 60 fois par seconde.
+ */
+export function loadSpriteSheet(name: string): Promise<LoadedSheet> {
   const hit = cache.get(name);
   if (hit) return hit;
+  const request = fetchSpriteSheet(name);
+  cache.set(name, request);
+  request.catch(() => { setTimeout(() => cache.delete(name), SHEET_RETRY_MS); });
+  return request;
+}
+
+async function fetchSpriteSheet(name: string): Promise<LoadedSheet> {
   const base = `/assets/sprites/${name}`;
   const res = await fetch(`${base}/${name}.json`);
   if (!res.ok) throw new Error(`Manifeste introuvable: ${base}/${name}.json`);
@@ -18,9 +33,7 @@ export async function loadSpriteSheet(name: string): Promise<{ manifest: SpriteM
     img.onerror = () => reject(new Error(`Planche introuvable: ${base}/${manifest.image}`));
     img.src = `${base}/${manifest.image}`;
   });
-  const entry = { manifest, image };
-  cache.set(name, entry);
-  return entry;
+  return { manifest, image };
 }
 
 export type SpriteCrop = [x: number, y: number, width: number, height: number];

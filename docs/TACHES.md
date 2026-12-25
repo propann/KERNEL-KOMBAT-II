@@ -762,3 +762,8 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 - Monde en haute définition, étiquettes, panneaux, arbres devant et derrière le joueur, salle `cabane`, second accès au Root Café.
 - Quatre arènes (`cathedrale_noyau`, `sanctuaire`, `stade`, `champ_de_bugs`), portraits du barista et pictos du comptoir.
 - Voir [ce qui sert où et ce qui reste](DESSINS-RESTANTS-MONDE.md). Aucune règle de combat changée. Recette visuelle en jeu à faire.
+
+### [~] RPG jouable : chargement, fluidité, portes (`tache/rpg-fluide-25dec`, 25/12)
+- Base `7692832`. Cinq défauts corrigés, voir `CORRECTIONS.md`. Aucune règle de combat ni carte modifiée.
+- Vérifié en local, navigateur headless : 21 salles ouvertes, trois portes, une chasse gagnée avec ses crédits.
+- **Reste** : `npm run check` complet (CI), recette sur le VPS, à deux joueurs.
