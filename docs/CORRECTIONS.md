@@ -100,6 +100,15 @@ Légende priorité : 🔴 bloquant · 🟠 important · 🟡 confort / propreté
 - [ ] 🟠 **Accents mal affichés dans les titres** : la police Press Start 2P n'a pas les lettres
   accentuées (« MODE RéSEAU », « ARèNE » sur l'écran de sélection). 👉 titres en capitales sans
   accent dans cette police, ou police de repli pour les accents.
+- [x] 🔴 **RPG sans meubles ni personnages (carrés de couleur)** : chaque planche en cours de chargement était redemandée
+  à chaque image. Mesuré au Root Café : 21 827 requêtes en 20 s, 57 après correction (`loadSpriteSheet`, 25/12).
+- [x] 🟠 **Personnage qui tremble en marchant** : dessiné à la position du serveur (10 Hz) sous une caméra à 60 Hz. 14 sauts
+  en 1,5 s (11 px au plus), 0 après. Les autres joueurs sont lissés (`src/shared/world/glide.ts`).
+- [x] 🟠 **Retours en arrière quand le réseau livre par paquets** : réserve de 50 px par joueur côté serveur.
+- [x] 🟠 **Ping-pong entre deux salles, touche enfoncée** (hall ↔ parvis, 6 passages en 5 s) : relâcher la touche avant de repasser une porte.
+- [x] 🟡 **Petites salles collées en haut à gauche** : centrées (`src/shared/world/camera.ts`).
+- [ ] 🟠 **Image des portraits absente** : `ROSTER_SHEET_URL` vise `/assets/aistudio/…jpeg`, qui n'est plus dans `public/`
+  → portraits en blocs dans la sélection, l'écran VS et le HUD.
 - [ ] 🟠 **Aperçu du perso sur l'écran de sélection** : dessiné en blocs par le code (ancien rendu),
   pas avec les sprites. 👉 utiliser le sprite `idle` (ou le grand portrait de sélection).
 - [x] 🟠 **Bannière « ROUND 1 — FIGHT! » affichée pendant toute la manche** (duels v2 et combats de

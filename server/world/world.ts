@@ -17,6 +17,8 @@ type Anim = 'idle' | 'walk' | 'run' | 'sit' | 'type' | 'cheer';
 export const WALK_SPEED = 90; // px/s
 export const RUN_SPEED = 150; // px/s
 export const SPEED_TOLERANCE = 1.2; // +20 % de tolérance (PROTOCOLE_V2.md § 4)
+/** Avance non utilisée qu'un joueur garde : le réseau livre souvent plusieurs déplacements d'un coup. */
+export const MOVE_CREDIT_MAX = 50; // px
 export const PLAYER_R = WORLD_PLAYER_RADIUS; // rayon de collision du joueur (px)
 export const DEFAULT_ROOM = 'hall';
 
@@ -41,6 +43,8 @@ export interface PlayerState {
   anim: Anim;
   seat: { tableId: string; side: 1 | 2 } | null;
   lastMoveAt: number;
+  /** Reste de distance autorisée (px), plafonné à MOVE_CREDIT_MAX. */
+  moveCredit?: number;
 }
 
 export interface ChatEntry {
@@ -235,7 +239,8 @@ export class World {
 
     const dt = Math.max(0, (now - p.lastMoveAt) / 1000);
     const speed = run ? RUN_SPEED : WALK_SPEED;
-    const maxDist = speed * dt * SPEED_TOLERANCE + 2; // +2 px d'epsilon
+    const earned = speed * dt * SPEED_TOLERANCE + (p.moveCredit ?? 0);
+    const maxDist = earned + 2; // +2 px d'epsilon
     const dist = Math.hypot(x - p.x, y - p.y);
     if (dist > maxDist) {
       return { status: 'corrected', correct: { x: p.x, y: p.y } };
@@ -266,6 +271,7 @@ export class World {
     p.dir = dir;
     p.anim = dist > 1 ? (run ? 'run' : 'walk') : 'idle';
     p.lastMoveAt = now;
+    p.moveCredit = Math.min(MOVE_CREDIT_MAX, earned - dist); // peut valoir -2 : l'epsilon ne se cumule pas
     this.markDirty(p.roomId, userId);
     return { status: 'ok', player: p };
   }
@@ -296,6 +302,7 @@ export class World {
     p.dir = 'down';
     p.anim = 'idle';
     p.lastMoveAt = now;
+    p.moveCredit = 0;
     this.rooms.get(door.targetRoom)!.set(userId, p);
     this.markDirty(door.targetRoom, userId);
     return { ok: true, from, to: door.targetRoom, x: p.x, y: p.y };

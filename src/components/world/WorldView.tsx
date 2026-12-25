@@ -18,6 +18,8 @@ import { roomMusic } from '../../shared/world/roomMusic.ts';
 import { parseTmj, parseTsj, tileSrcRect, clientWalkable, clientCollision, type ClientMap } from '../../shared/world/tmj.ts';
 import { worldAvatarFrame } from '../../shared/spritesManifest.ts';
 import { ACTOR_H, actorFrameSize } from '../../shared/world/actorScale.ts';
+import { cameraStart } from '../../shared/world/camera.ts';
+import { glide } from '../../shared/world/glide.ts';
 import { playerAvatarSheet } from '../../shared/playerAvatars.ts';
 import type { UserProfile } from '../../types/multiplayer.ts';
 import { TableBattleScreenV2 } from './TableBattleScreenV2.tsx';
@@ -69,9 +71,15 @@ const NPC_SHEETS: Record<string, string> = {
   clippy: 'clippy_world',
 };
 
-async function loadEmprise(sheet: string): Promise<Record<string, { tuiles: [number, number]; z: string }>> {
-  const hit = empriseCache.get(sheet);
-  if (hit) return hit;
+const empriseRequests = new Map<string, ReturnType<typeof fetchEmprise>>();
+/** Une seule demande par planche, même appelée à chaque image de la boucle de rendu. */
+function loadEmprise(sheet: string) {
+  let request = empriseRequests.get(sheet);
+  if (!request) empriseRequests.set(sheet, request = fetchEmprise(sheet));
+  return request;
+}
+
+async function fetchEmprise(sheet: string): Promise<Record<string, { tuiles: [number, number]; z: string }>> {
   const res = await fetch(`/assets/sprites/${sheet}/${sheet}.emprise.json`);
   if (!res.ok) throw new Error(`emprise introuvable: ${sheet}`);
   const raw = (await res.json()) as { items?: Record<string, { tuiles: [number, number]; z: string }> };
@@ -192,6 +200,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
   useEffect(() => { if (overlaysOpen) keysRef.current.clear(); }, [overlaysOpen]);
   const lastDirRef = useRef<'up' | 'down' | 'left' | 'right'>('down');
   const doorCooldownRef = useRef(0);
+  // salle où l'on vient d'entrer touche enfoncée : ses portes attendent que la touche soit relâchée
+  const doorArmedRoomRef = useRef<string | null>(null);
   // Lot B : borne arcade (une seule borne pilote dans le hall)
   const [arcadeOpen, setArcadeOpen] = useState(false);
   const arcadeOpenRef = useRef(false);
@@ -210,10 +220,20 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
   const [, setTick] = useState(0);
   const versionRef = useRef(0);
 
-  // chargement d'une carte (.tmj + .tsj + image du tileset)
-  const loadMap = async (roomId: string): Promise<LoadedMap | null> => {
+  // chargement d'une carte (.tmj + .tsj + image du tileset), une seule demande à la fois par salle
+  const mapRequestsRef = useRef<Map<string, Promise<LoadedMap | null>>>(new Map());
+  const loadMap = (roomId: string): Promise<LoadedMap | null> => {
+    const requests = mapRequestsRef.current;
+    let request = requests.get(roomId);
+    if (!request) {
+      request = fetchMap(roomId);
+      requests.set(roomId, request);
+      void request.then((loaded) => { if (!loaded) requests.delete(roomId); });
+    }
+    return request;
+  };
+  const fetchMap = async (roomId: string): Promise<LoadedMap | null> => {
     const cache = mapsRef.current;
-    if (cache.has(roomId)) return cache.get(roomId)!;
     try {
       const res = await fetch(`/assets/maps/${roomId}.tmj`);
       const map = parseTmj(await res.json());
@@ -282,7 +302,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
           setNotices([]);
         }
         const me = players.find((p) => p.id === user.id);
-        if (me) selfRef.current = { x: me.x, y: me.y };
+        if (me) { selfRef.current = { x: me.x, y: me.y }; lastDirRef.current = me.dir; }
         // chatLog est toujours fourni (par salle) : on remplace, jamais d'ajout
         setChat((chatLog ?? []).map((c) => ({ id: c.id, userId: c.userId, username: c.username, displayName: c.displayName, color: c.color, text: c.text, at: c.timestamp })));
         sitRetriedTableRef.current = null; // assise réussie (ou snapshot reçu) : le retry repart à zéro
@@ -480,6 +500,9 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
     let raf = 0;
     let last = performance.now();
     let lastSend = 0;
+    // positions affichées des autres joueurs : le serveur n'en envoie que 10 par seconde
+    const shown = new Map<string, { x: number; y: number }>();
+    let shownRoom = '';
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -493,6 +516,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       const currentRoomId = sockRef.current?.roomId;
       const currentLoaded = currentRoomId ? mapsRef.current.get(currentRoomId) : undefined;
       const currentMap = currentLoaded?.map;
+      let moving = false;
       let dx = 0, dy = 0;
       if (keys.has('KeyW') || keys.has('ArrowUp')) dy -= 1;
       if (keys.has('KeyS') || keys.has('ArrowDown')) dy += 1;
@@ -500,6 +524,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
       const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
       if (currentMap && currentLoaded && meNow && !seatedNow && !overlaysOpenRef.current && !npcDialogRef.current && !arcadeOpenRef.current && (dx !== 0 || dy !== 0)) {
+        moving = true;
         const len = Math.hypot(dx, dy);
         dx /= len; dy /= len;
         const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -517,7 +542,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
 
       // Le serveur valide la porte avec sa dernière position, reçue dans le delta.
       const sockNow = sockRef.current;
-      if (sockNow && meNow && !seatedNow && !overlaysOpenRef.current && now - doorCooldownRef.current > 800) {
+      if (dx === 0 && dy === 0 && currentRoomId) doorArmedRoomRef.current = currentRoomId;
+      if (sockNow && meNow && !seatedNow && !overlaysOpenRef.current && moving && doorArmedRoomRef.current === sockNow.roomId && now - doorCooldownRef.current > 800) {
         const map = mapsRef.current.get(sockNow.roomId)?.map;
         const door = map?.objects.find((object) => object.type === 'door'
           && meNow.x >= object.x - 6 && meNow.x <= object.x + object.width + 6
@@ -547,8 +573,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         setNear(nearest);
       }
       const CW = VIEW_WIDTH, CH = VIEW_HEIGHT;
-      const camX = Math.max(0, Math.min(map.width * map.tileW - CW, selfRef.current.x - CW / 2));
-      const camY = Math.max(0, Math.min(map.height * map.tileH - CH, selfRef.current.y - CH / 2));
+      const camX = cameraStart(map.width * map.tileW, CW, selfRef.current.x);
+      const camY = cameraStart(map.height * map.tileH, CH, selfRef.current.y);
 
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#0b0e17';
@@ -557,8 +583,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       ctx.translate(-Math.round(camX), -Math.round(camY));
 
       // La carte extérieure est plus grande que le canvas.
-      const firstCol = Math.floor(Math.round(camX) / map.tileW);
-      const firstRow = Math.floor(Math.round(camY) / map.tileH);
+      const firstCol = Math.max(0, Math.floor(Math.round(camX) / map.tileW));
+      const firstRow = Math.max(0, Math.floor(Math.round(camY) / map.tileH));
       const lastCol = Math.ceil((Math.round(camX) + CW) / map.tileW);
       const lastRow = Math.ceil((Math.round(camY) + CH) / map.tileH);
       for (const layer of map.layers) {
@@ -698,7 +724,19 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         npcList.push({ y: o.y, o, persona });
       }
 
-      const players = [...sockNow.players.values()];
+      if (shownRoom !== sockNow.roomId) { shown.clear(); shownRoom = sockNow.roomId; }
+      for (const id of shown.keys()) if (!sockNow.players.has(id)) shown.delete(id);
+      // Mon personnage suit la même position que la caméra ; les autres glissent vers la leur.
+      const players = [...sockNow.players.values()].map((p) => {
+        if (p.seat) { shown.delete(p.id); return p; }
+        if (p.id === user.id) {
+          const anim = moving ? (run ? 'run' as const : 'walk' as const) : p.anim === 'walk' || p.anim === 'run' ? 'idle' as const : p.anim;
+          return { ...p, ...selfRef.current, dir: lastDirRef.current, anim };
+        }
+        const pos = glide(shown.get(p.id), p, dt);
+        shown.set(p.id, pos);
+        return { ...p, ...pos };
+      });
       const actors = [
         ...wallCells.map((cell) => ({ y: cell.y, kind: 'wall' as const, cell })),
         ...decorList.map((d) => ({ y: d.depth, kind: 'decor' as const, d })),
