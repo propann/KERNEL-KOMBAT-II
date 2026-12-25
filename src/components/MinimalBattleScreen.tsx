@@ -26,6 +26,8 @@ import {
   UserProfile,
 } from '../types/multiplayer';
 import { FighterPortrait } from './FighterPortrait';
+import { CreaturePortrait } from './world/CreaturePortrait';
+import { loadSpriteSheet } from '../engine/spriteManifestLoader';
 import { HealthBar } from './battle/HealthBar';
 
 interface MinimalBattleScreenProps {
@@ -38,6 +40,8 @@ interface MinimalBattleScreenProps {
   onTyping: (text: string) => void;
   onExecute: (text: string, typingDurationMs?: number) => void;
   onLeave: () => void;
+  /** Créature sauvage dessinée à la place du combattant 2 (planche rpg_creatures). */
+  opponentSkin?: string;
 }
 
 const PROMPT_PREFIX: Record<ShellPack, string> = {
@@ -91,6 +95,7 @@ export function MinimalBattleScreen({
   onTyping,
   onExecute,
   onLeave,
+  opponentSkin,
 }: MinimalBattleScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -137,6 +142,18 @@ export function MinimalBattleScreen({
     bannerText: battle.bannerText,
     bannerSubtext: null,
   });
+
+  // La planche se charge à part : le combattant habituel reste dessiné en attendant.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    scene.opponentSkin = undefined;
+    if (!opponentSkin) return;
+    let alive = true;
+    void loadSpriteSheet('rpg_creatures').then((sheet) => {
+      if (alive && sheet.manifest.tags[opponentSkin]) scene.opponentSkin = { sheet, tag: opponentSkin };
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [opponentSkin]);
 
   const hitstopRef = useRef(0);
   const prevMatchIdRef = useRef(battle.matchId);
@@ -601,7 +618,7 @@ export function MinimalBattleScreen({
               </div>
             </div>
             <div className="hidden sm:block border-2 border-sky-400 bg-slate-950/90 shrink-0 shadow-lg">
-              <FighterPortrait fighterId={battle.p2.avatarId} size={46} />
+              {opponentSkin ? <CreaturePortrait skin={opponentSkin} size={46} /> : <FighterPortrait fighterId={battle.p2.avatarId} size={46} />}
             </div>
           </div>
         </div>
