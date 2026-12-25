@@ -36,12 +36,12 @@ POSES = {
         hit="linus_a:8 linus_a:11", ko="linus_a:16 linus_a:17", victory="linus_a:4 linus_a:5 linus_a:3"),
     "stallman_atlas": dict(
         idle="stall_c:7 stall_d:28 stall_c:7 stall_c:25", jab="stall_c:4c stall_c:3", attack="stall_c:14c stall_c:15 stall_d:4 stall_c:22",
-        shield="stall_d:10c stall_d:13 stall_d:16 stall_d:19", hit="stall_d:25 stall_d:31 stall_d:32", ko="stall_d:33",
+        shield="stall_d:10c stall_d:13 stall_d:16 stall_d:19", hit="stall_ko:13 stall_ko:19 stall_ko:2", ko="stall_ko:24 stall_ko:25 stall_ko:26",
         victory="stall_c:31 stall_c:32 stall_c:33"),
     "redhat_atlas": dict(
         idle="redhat_c:31c redhat_c:19c redhat_c:25c redhat_c:19c", jab="redhat_c:32c redhat_c:34c",
         attack="redhat_c:10 redhat_c:11 redhat_c:17 redhat_c:29", shield="redhat_b:9 redhat_b:11c redhat_b:12 redhat_b:16",
-        hit="redhat_b:24 redhat_b:25", ko="redhat_b:31r40", victory="redhat_c:20c redhat_d:34c"),
+        hit="redhat_ko:19 redhat_ko:20 redhat_ko:16", ko="redhat_ko:23 redhat_ko:24", victory="redhat_c:20c redhat_d:34c"),
     "arch_atlas": dict(
         idle="arch_b:1 arch_c:13 arch_b:1 arch_c:31", jab="arch_b:28 arch_d:29c", attack="arch_d:28 arch_c:26 arch_c:29 arch_b:36",
         shield="arch_b:4 arch_b:8 arch_b:12 arch_b:16", hit="arch_b:30c arch_b:22c", ko="arch_d:22 arch_d:23",

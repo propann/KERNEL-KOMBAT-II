@@ -748,3 +748,7 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 - Les 12 planches refaites depuis les sources : personnages entiers, taille constante, bonne pose pour chaque action.
 - Scène dessinée en 1440 × 720 ; effets, textes, assists et rack bonus remis à la même échelle ; écart minimal à l'affichage.
 - Aucun changement de dégâts, de règles, de saisie ni d'IA. Recette visuelle en jeu à faire.
+
+### [x] Grand tri des sprites (`tache/sprites-propres`, 25/12)
+- [Catalogue des 449 images utilisables](CATALOGUE-SPRITES.md) ; copies et originaux violets écartés sur le Bureau de GAMMA, avec un journal.
+- Liseré violet retiré des sprites du jeu, K.O. allongés de Red Hat et Stallman. Aucune règle de jeu changée.

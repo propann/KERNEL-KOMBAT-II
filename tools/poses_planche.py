@@ -15,6 +15,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
+from nettoie_violet import nettoie
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = [ROOT / "assets-src/sprites", ROOT / "public/assets/sprites"]
 
@@ -24,7 +26,7 @@ def poses(nom):
     """Liste de (image RGBA de la planche où seul ce personnage est visible, boîte complète, boîte du corps)."""
     dossier = next(d / nom for d in SOURCES if (d / nom).is_dir())
     man = json.loads((dossier / f"{nom}.json").read_text(encoding="utf-8"))
-    rgba = np.array(Image.open(dossier / man["image"]).convert("RGBA"))
+    rgba = np.array(nettoie(Image.open(dossier / man["image"])))
     plein = (rgba[..., 3] > 70).astype(np.uint8)
     n, etiq, st, _ = cv2.connectedComponentsWithStats(plein, connectivity=8)
     st = st[:, :5]
