@@ -23,6 +23,7 @@ interface TableBattleScreenV2Props {
   onTyping: (text: string) => void;
   onExecute: (text: string) => void;
   onLeave: () => void;
+  opponentSkin?: string;
 }
 
 export function TableBattleScreenV2({
@@ -38,6 +39,7 @@ export function TableBattleScreenV2({
   onTyping,
   onExecute,
   onLeave,
+  opponentSkin,
 }: TableBattleScreenV2Props) {
   // gagnant du round en cours (pour la pose victory en ROUND_END / MATCH_OVER)
   const [winnerSide, setWinnerSide] = useState<'p1' | 'p2' | 'draw' | undefined>(undefined);
@@ -80,6 +82,7 @@ export function TableBattleScreenV2({
       // v2 : le serveur mesure lui-même la durée de frappe (battle:exec = { text })
       onExecute={(text) => onExecute(text)}
       onLeave={onLeave}
+      opponentSkin={opponentSkin}
     />
     {banner && (
       <div className="fixed inset-x-0 top-1/3 z-40 flex justify-center px-4 pointer-events-none">

@@ -1,3 +1,4 @@
+import { readGrass, type GrassZone } from '../../src/shared/world/tallGrass.ts';
 import { readFloorFootprint, touchesFloorObject, type FloorFootprint } from '../../src/shared/world/floorCollision.ts';
 import { foodPoint, type FoodPoint } from '../../src/shared/world/food.ts';
 // Lecture des cartes Tiled (.tmj) côté serveur : collisions, portes, tables, sièges, spawns.
@@ -59,6 +60,7 @@ export interface MapData {
   spawns: SpawnDef[];
   npcs: NpcDef[];
   food?: FoodPoint[];
+  grass?: GrassZone[];
   signs: { x: number; y: number; w: number; h: number; text: string }[];
   boards: { x: number; y: number; w: number; h: number; board: string }[];
   arcades: { x: number; y: number; w: number; h: number; mode: string }[];
@@ -163,6 +165,7 @@ export function loadMap(roomId: string, mapsDir: string = DEFAULT_MAPS_DIR): Map
   const spawns: SpawnDef[] = [];
   const npcs: NpcDef[] = [];
   const food: FoodPoint[] = [];
+  const grass: GrassZone[] = [];
   const furniture: FloorFootprint[] = [];
   const signs: MapData['signs'] = [];
   const boards: MapData['boards'] = [];
@@ -179,6 +182,8 @@ export function loadMap(roomId: string, mapsDir: string = DEFAULT_MAPS_DIR): Map
     const rect = { x: o.x, y: o.y, w: o.width ?? 0, h: o.height ?? 0 };
     const edible = foodPoint(o.type ?? '', o.x, o.y, p);
     if (edible) food.push(edible);
+    const zone = readGrass(o, p);
+    if (zone) grass.push(zone);
     switch (o.type) {
       case 'spawn':
         spawns.push({ spawnId: String(p.spawnId ?? ''), x: o.x, y: o.y });
@@ -260,6 +265,7 @@ export function loadMap(roomId: string, mapsDir: string = DEFAULT_MAPS_DIR): Map
     spawns,
     npcs,
     food,
+    ...(grass.length ? { grass } : {}),
     signs,
     boards,
     arcades,

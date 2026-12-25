@@ -29,7 +29,9 @@ import { TrainingScreen } from '../TrainingScreen';
 import { normalizeTrainingSystems } from '../../shared/trainingAffinities';
 import { NpcDialog, type NpcDialogMessage } from './NpcDialog.tsx';
 import { FoodPanel } from './FoodPanel';
-import { RouteHuntScreen } from './RouteHuntScreen';
+import { RouteHuntScreen, type HuntView } from './RouteHuntScreen';
+import { FRESH_WALK, grassAt, isWildId, readGrass, walkGrass, WILD, WILD_SAFE_HP, type GrassZone } from '../../shared/world/tallGrass';
+import { drawTuft, grassTufts, GRASS_SHEET } from './tallGrassArt';
 import { masterFor } from '../../shared/world/grades';
 import { ROUTE_MONSTERS } from '../../shared/world/hunt';
 import { CAFE_VENDOR, FOOD, FOOD_ATLAS, foodPoint, foodTile, monsterAt, nearFood, resalePrice, rpgHp, RPG_MAX_HP, type FoodAction, type FoodInventory, type FoodPoint } from '../../shared/world/food';
@@ -59,6 +61,8 @@ interface LoadedMap {
   tsj: { image: string; imagewidth: number; imageheight: number; tilewidth: number; tileheight: number; columns: number };
   img: HTMLImageElement;
   foodPoints: FoodPoint[];
+  grass: GrassZone[];
+  tufts: ReturnType<typeof grassTufts>;
   collision: Uint8Array;
   crops: Map<ClientMap['objects'][number], SpriteCrop>;
 }
@@ -114,6 +118,33 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
 }) {
   const [panel, setPanel] = useState<WorldPanel | null>(null);
   const [huntPoint, setHuntPoint] = useState<string | null>(null);
+  // Hautes herbes : la rencontre accordée par le serveur, annoncée un instant avant l'arène.
+  const [wild, setWild] = useState<{ zone: string; view: HuntView; name: string } | null>(null);
+  const wildRef = useRef(wild);
+  wildRef.current = wild;
+  const grassWalkRef = useRef(FRESH_WALK);
+  const wildPendingRef = useRef(false);
+  const calmGrassRef = useRef(false); // trop blessé pour être attaqué : prévenu une fois par passage
+  const seekWild = (zone: string) => {
+    if (wildPendingRef.current) return;
+    wildPendingRef.current = true;
+    void fetch('/api/hunt', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'wild', grass: zone }),
+    }).then(async (r) => {
+      if (!r.ok) return; // rien dans l'herbe cette fois : on continue de marcher
+      const view = await r.json() as HuntView;
+      if (!isWildId(view.monster)) return;
+      keysRef.current.clear();
+      setWild({ zone, view, name: WILD[view.monster].name });
+    }).catch(() => {}).finally(() => { wildPendingRef.current = false; });
+  };
+  const wildZone = wild?.zone;
+  useEffect(() => {
+    if (!wildZone) return;
+    const timer = window.setTimeout(() => setHuntPoint(wildZone), 900);
+    return () => window.clearTimeout(timer);
+  }, [wildZone]);
   const [food, setFood] = useState<FoodInventory>();
   const foodRef = useRef(food);
   foodRef.current = food;
@@ -203,7 +234,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
   const keysRef = useRef<Set<string>>(new Set());
   const [training, setTraining] = useState(false); // terminal d'entraînement du labo
   const affinities = useMemo(() => normalizeTrainingSystems(user.trainingSystems), [user.trainingSystems]);
-  const overlaysOpen = training || sheetOpen || panel !== null || huntPoint !== null || mod.open;
+  const overlaysOpen = training || sheetOpen || panel !== null || huntPoint !== null || wild !== null || mod.open;
   const overlaysOpenRef = useRef(overlaysOpen);
   overlaysOpenRef.current = overlaysOpen;
   useEffect(() => { if (overlaysOpen) keysRef.current.clear(); }, [overlaysOpen]);
@@ -260,13 +291,14 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         const point = foodPoint(o.type, o.x, o.y, o.properties);
         return point ? [point] : [];
       });
+      const grass = map.objects.flatMap(o => readGrass(o, o.properties) ?? []);
       const crops = new Map<ClientMap['objects'][number], SpriteCrop>();
       for (const o of map.objects) {
         const raw = o.properties.renderCrop;
         if (typeof raw !== 'string' || !/^\d+,\d+,[1-9]\d*,[1-9]\d*$/.test(raw)) continue;
         crops.set(o, raw.split(',').map(Number) as SpriteCrop);
       }
-      const loaded = { map, tsj, img, foodPoints, crops, collision: clientCollision(map, tsj.collides) };
+      const loaded = { map, tsj, img, foodPoints, grass, tufts: grassTufts(grass), crops, collision: clientCollision(map, tsj.collides) };
       cache.set(roomId, loaded);
       return loaded;
     } catch (e) {
@@ -296,7 +328,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         setGraceUntil(null); // redonné juste après si l'adversaire est encore attendu
         const resumed = forfeit.resume(welcomeBattle); // abandonné pendant la coupure : forfait renvoyé
         setBattle(resumed); // le serveur décide si un combat existe encore
-        if (resumed) { setHuntPoint(null); setPanel(null); }
+        if (resumed) { setHuntPoint(null); setWild(null); setPanel(null); }
         loadMap(roomId).then((lm) => { if (lm) setRoomName(lm.map.displayName || roomId); setTick((t) => t + 1); });
       },
       onSnapshot: (roomId, players, chatLog) => {
@@ -537,9 +569,22 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         lastDirRef.current = dir;
         const speed = run ? RUN : WALK;
         const pos = selfRef.current;
+        const from = { ...pos };
         const nx = pos.x + dx * speed * dt, ny = pos.y + dy * speed * dt;
         if (clientWalkable(currentMap, currentLoaded.collision, nx, pos.y)) pos.x = nx;
         if (clientWalkable(currentMap, currentLoaded.collision, pos.x, ny)) pos.y = ny;
+        const grassHere = grassAt(currentLoaded.grass, pos);
+        const calm = !!grassHere && !!foodRef.current && rpgHp(foodRef.current) <= WILD_SAFE_HP;
+        if (calm !== calmGrassRef.current) {
+          calmGrassRef.current = calm;
+          setFoodNotice(calm ? text('grass.calm') : '');
+        }
+        if (!grassHere) grassWalkRef.current = FRESH_WALK;
+        else if (foodRef.current && !calm) {
+          const step = walkGrass(grassWalkRef.current, Math.hypot(pos.x - from.x, pos.y - from.y), Math.random);
+          grassWalkRef.current = step.walk;
+          if (step.met) seekWild(grassHere.id);
+        }
         if (now - lastSend > 1000 / SEND_HZ) {
           lastSend = now;
           sockRef.current?.sendMove(Math.round(selfRef.current.x), Math.round(selfRef.current.y), dir, run);
@@ -566,7 +611,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       if (!canvas || !ctx || !sockNow) return;
       const loaded = mapsRef.current.get(sockNow.roomId);
       if (!loaded) return;
-      const { map, tsj, img, foodPoints, crops } = loaded;
+      const { map, tsj, img, foodPoints, crops, tufts } = loaded;
       const cafe = map.roomId === 'central_hall';
       const inventory = foodRef.current;
       const serverNow = Date.now() + serverOffsetRef.current;
@@ -671,7 +716,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
       const vendorSheets = vendors.length ? [CAFE_VENDOR.sheet] : [];
       const monsters = visiblePoints.flatMap(p => p.kind === 'monstre' && 'dir' in p ? [p] : []);
       const monsterSheets = monsters.map(point => ROUTE_MONSTERS[point.monster].sheet);
-      for (const sn of [PLAYER_SHEET, ...playerSheets, ...vendorSheets, ...monsterSheets, 'mobilier_salon', 'objets_arcade', 'machines_salon', 'borne_arcade', ...Object.values(NPC_SHEETS), ...decorSheets]) {
+      for (const sn of [PLAYER_SHEET, ...playerSheets, ...vendorSheets, ...monsterSheets, ...(tufts.length ? [GRASS_SHEET] : []), 'mobilier_salon', 'objets_arcade', 'machines_salon', 'borne_arcade', ...Object.values(NPC_SHEETS), ...decorSheets]) {
         if (!sheetsRef.current.has(sn)) {
           loadSpriteSheet(sn).then((sh) => { sheetsRef.current.set(sn, sh); setTick((t) => t + 1); }).catch(() => {});
         }
@@ -746,6 +791,8 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         return { ...p, ...pos };
       });
       const actors = [
+        ...tufts.filter(t => t.x > camX - 32 && t.x < camX + CW && t.y > camY && t.y < camY + CH + 32)
+          .map((tuft) => ({ y: tuft.y, kind: 'tuft' as const, tuft })),
         ...wallCells.map((cell) => ({ y: cell.y, kind: 'wall' as const, cell })),
         ...decorList.map((d) => ({ y: d.depth, kind: 'decor' as const, d })),
         ...map.objects.filter(o => o.type === 'arcade')
@@ -762,6 +809,7 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
 
       for (const a of actors) {
         if (a.kind === 'wall') { drawWall(a.cell); continue; }
+        if (a.kind === 'tuft') { drawTuft(ctx, sheetsRef.current.get(GRASS_SHEET), a.tuft, players, now); continue; }
         if (a.kind === 'decor') { drawDecor(a.d); continue; }
         if (a.kind === 'chair') {
           const sheet = sheetsRef.current.get('mobilier_salon');
@@ -862,6 +910,12 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         ctx.textAlign = 'center';
         ctx.fillStyle = p.id === user.id ? '#fde68a' : '#e2e8f0';
         ctx.fillText(p.displayName ?? p.name, px, py - (sheet ? ACTOR_H + 6 : 34));
+        if (p.id === user.id && wildRef.current) {
+          ctx.font = 'bold 30px monospace';
+          ctx.strokeStyle = '#101118'; ctx.lineWidth = 6; ctx.fillStyle = '#fda4af';
+          ctx.strokeText('!', px, py - ACTOR_H - 20);
+          ctx.fillText('!', px, py - ACTOR_H - 20);
+        }
       }
 
 
@@ -974,9 +1028,12 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         <canvas ref={canvasRef} width={VIEW_WIDTH} height={VIEW_HEIGHT} onClick={openPlayerMenu} onContextMenu={openPlayerMenu} className="h-auto w-[min(100%,160dvh)] max-w-full border border-slate-800 bg-black" style={{ imageRendering: 'pixelated' }} />
         <WorldTopBar inventory={food} roomName={roomName} online={online} status={status}
           onSettings={() => { keysRef.current.clear(); setPanel('settings'); }} />
-        {((near && !panel && !huntPoint && !battle && !result && !sheetOpen && !arcadeOpen && !npcDialog) || (foodNotice && !panel)) &&
+        {wild && !huntPoint && <p role="alert" className="absolute inset-x-4 top-1/4 z-20 mx-auto w-fit max-w-full rounded border-2 border-rose-300 bg-slate-950 px-4 py-2 text-center font-mono text-base font-bold text-rose-100">
+          {text('grass.encounter', { name: wild.name })}
+        </p>}
+        {((near && !wild && !panel && !huntPoint && !battle && !result && !sheetOpen && !arcadeOpen && !npcDialog) || (foodNotice && !panel)) &&
           <div className="absolute bottom-14 right-2 z-10 flex max-w-[48%] flex-col items-end gap-1 sm:right-4">
-            {near && !panel && !huntPoint && !battle && !result && !sheetOpen && !arcadeOpen && !npcDialog &&
+            {near && !wild && !panel && !huntPoint && !battle && !result && !sheetOpen && !arcadeOpen && !npcDialog &&
               <button ref={foodActionRef} type="button" className={hudButton + ' border-amber-500'} disabled={foodPending}
                 onClick={() => {
                   keysRef.current.clear();
@@ -1080,9 +1137,10 @@ export function WorldView({ token, user, onLogout, onOpenSheet, onOpenAdventure,
         return null;
       })()}
 
-      {huntPoint && !battle && <RouteHuntScreen point={huntPoint} token={token} user={user} audioEnabled={audioEnabled}
+      {huntPoint && !battle && <RouteHuntScreen point={huntPoint} initial={wild?.view} token={token} user={user} audioEnabled={audioEnabled}
         onToggleAudio={onToggleAudio} onFood={setFood} onClose={() => {
           setHuntPoint(null);
+          setWild(null);
           requestAnimationFrame(() => foodActionRef.current?.focus({ preventScroll: true }));
         }} />}
 

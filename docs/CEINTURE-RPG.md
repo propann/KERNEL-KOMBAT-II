@@ -24,6 +24,19 @@ Chaque grade a un adversaire choisi parmi les combattants du jeu existant. Avant
 
 Les créatures sauvages vivent sur les quatre routes, jamais en ville, et s'y déplacent (`src/shared/world/roam.ts`).
 
+### Hautes herbes
+Marcher dans l'herbe déclenche parfois un combat contre une créature sauvage ; les chemins sont sûrs. Quatre pas de calme, puis 14 % par pas de 32 px (valeurs à équilibrer en jeu).
+Le client signale seulement « je marche dans cette zone » ; le serveur vérifie la position, choisit la créature et paie au K.O. Répit de 8 s après une rencontre, 60 s par créature vaincue, aucune rencontre à 26 PV ou moins (la moitié de la vie), le joueur en est averti.
+
+| Route | Créatures |
+|---|---|
+| Nord | Rootkit Furtif, Fork Bomb, Botnet |
+| Est | Fork Bomb, Spyware, Botnet |
+| Sud | Buffer Overflow, Rootkit Furtif, Fork Bomb |
+| Ouest | Spyware, Cron Demon, Buffer Overflow |
+
+Gains : Fork Bomb 5, Spyware 6, Buffer Overflow 7, Rootkit 8, Cron Demon 10, Botnet 12. Elles ne comptent pas dans les quêtes de grade.
+
 ## Économie initiale
 Les victoires contre les créatures des routes financent les achats au café. Pas de scénario imposé : une boucle de jeu simple et autonome. Chaque victoire doit être validée par le résultat de notre moteur, attribuer ses crédits une seule fois, persister le solde et refuser les gains inventés par le client. Les livraisons restent en stock pour la suite : elles ne sont pas la boucle principale. Ne pas modifier le moteur, dégâts, commandes ou règles PvP. Le raccord serveur issu de la branche boutique est intégré : Fantôme BSOD (+6 crédits), Golem Rouille (+8 crédits), délai de 60 secondes par type après victoire ; deux rencontres par route et les deux postes existants du Parc et du Parvis. Les grades sont enregistrés avec les crédits au K.O. La recette intégrée doit vérifier le gain unique et les collisions.
 

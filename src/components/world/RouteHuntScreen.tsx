@@ -5,8 +5,11 @@ import { rpgHp, RPG_MAX_HP, type FoodInventory } from '../../shared/world/food';
 import type { UserProfile } from '../../types/multiplayer';
 import { masterFor, type GradeProgress } from '../../shared/world/grades';
 import { hudButton } from './WorldHud';
+import { isWildId, WILD } from '../../shared/world/tallGrass';
+import { recordRouteCreatureDiscovery } from '../../client/commandDex';
 
-interface HuntView {
+export interface HuntView {
+  monster?: string;
   battle: V2Battle;
   event: V2Event | null;
   seq: number;
@@ -15,14 +18,14 @@ interface HuntView {
   inventory?: FoodInventory;
   progress?: GradeProgress;
 }
-export function RouteHuntScreen({ point, token, user, audioEnabled, onToggleAudio, onClose, onFood }: {
-  point: string; token: string; user: UserProfile; audioEnabled: boolean; onToggleAudio: () => void;
+export function RouteHuntScreen({ point, initial, token, user, audioEnabled, onToggleAudio, onClose, onFood }: {
+  point: string; /** Rencontre des hautes herbes, déjà ouverte par le serveur. */ initial?: HuntView; token: string; user: UserProfile; audioEnabled: boolean; onToggleAudio: () => void;
   onClose: () => void; onFood: (food: FoodInventory) => void;
 }) {
-  const [view, setView] = useState<HuntView>();
+  const [view, setView] = useState<HuntView | undefined>(initial);
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);
-  const latest = useRef<HuntView | undefined>(undefined);
+  const latest = useRef<HuntView | undefined>(initial);
   const queued = useRef<string | null>(null);
   const pending = useRef(false);
 
@@ -52,6 +55,7 @@ export function RouteHuntScreen({ point, token, user, audioEnabled, onToggleAudi
       latest.current = next;
       setView(next);
       if (next.inventory) onFood(next.inventory);
+      if (next.outcome && isWildId(next.monster)) recordRouteCreatureDiscovery(next.monster);
     } catch {
       if (!stop.signal.aborted) {
         setError('Connexion interrompue. Reviens à la route pour réessayer.');
@@ -98,7 +102,7 @@ export function RouteHuntScreen({ point, token, user, audioEnabled, onToggleAudi
     </div>;
   }
 
-  return <TableBattleScreenV2 me={user} battle={view.battle} lastEvent={view.event} eventSeq={view.seq} serverOffsetMs={0}
+  return <TableBattleScreenV2 opponentSkin={isWildId(view.monster) ? WILD[view.monster].skin : undefined} me={user} battle={view.battle} lastEvent={view.event} eventSeq={view.seq} serverOffsetMs={0}
     audioEnabled={audioEnabled} onToggleAudio={onToggleAudio} onLeave={close} onTyping={() => {}}
     onExecute={text => { if (!queued.current) { queued.current = text; void step(); } }} />;
 }

@@ -42,7 +42,7 @@ export function foodPoint(type: string, x: number, y: number, props: Record<stri
   if (type === 'food_pickup' && isFoodId(item)) return { kind: 'ramassage', id, item, x, y };
   return null;
 }
-export function nearFood(a: { x: number; y: number }, b: FoodPoint, slack = 0): boolean {
+export function nearFood(a: { x: number; y: number }, b: { x: number; y: number }, slack = 0): boolean {
   return Math.hypot(a.x - b.x, a.y - b.y) <= FOOD_REACH + slack;
 }
 /** Où se trouve la créature à cette heure du serveur. Les maîtres attendent sur place. */

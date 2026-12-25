@@ -787,3 +787,11 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 - L'entraînement suit cinq thèmes : bases, administrer, lire les logs, gérer un parc, réseau et sécurité. 39 paliers de huit commandes, neuf sur les logs.
 - Rien n'est verrouillé ; la progression déjà enregistrée est conservée (elle est rangée par commande).
 - **Reste** : relecture par un formateur ; commandes Cisco non essayées sur un équipement.
+
+- Hautes herbes : voir la tâche suivante.
+
+### [~] Hautes herbes et rencontres surprises (`tache/hautes-herbes`, 25/12)
+- Seize zones d'herbe sur les quatre routes (`tools/build_tall_grass.py`), chemins laissés libres. Règles et gains : `CEINTURE-RPG.md`.
+- Six créatures déjà dessinées pour l'Expédition deviennent des adversaires en ligne, avec leur propre dessin dans l'arène.
+- Action `wild` de `/api/hunt` : le serveur vérifie la position, choisit la créature et paie. Moteur de combat et protocole WebSocket inchangés.
+- **Reste** : équilibrer la fréquence et les gains en jeu ; recette sur le VPS.

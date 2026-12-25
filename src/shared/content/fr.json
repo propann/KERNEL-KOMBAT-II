@@ -660,6 +660,10 @@
     "close": "Retour au labo",
     "terminal": "E : s'entraîner aux commandes"
   },
+  "grass": {
+    "encounter": "{name} surgit des hautes herbes !",
+    "calm": "Rien ne bouge : les créatures te laissent souffler. Mange quelque chose pour reprendre la chasse."
+  },
   "conduct": {
     "title": "Règles de conduite",
     "intro": "Le terminal est une arène, pas un défouloir.",
