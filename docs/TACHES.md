@@ -781,17 +781,20 @@ A1 → A3 → C1 → C3 → C4/C5 ─────────────┐
 - Plus de créature en ville : celles du Parc et du Parvis sont sur les routes 04 et 02. Les méchants posés en décor au Parc sont retirés.
 - Les créatures font une ronde (`src/shared/world/roam.ts`), calculée à l'identique par le serveur et les clients depuis l'heure du serveur.
   Les maîtres ne bougent pas. « ! » au-dessus de la créature quand elle est à portée. Règles de combat inchangées.
-- **Idées, non décidées** : hautes herbes et rencontres surprises sur les routes ; rootkit, fork bomb et botnet en vraies créatures.
+- Hautes herbes : voir la tâche dédiée plus bas.
 
 ### [~] Parcours TSSR de l'atelier (`tache/parcours-tssr`, 25/12)
 - L'entraînement suit cinq thèmes : bases, administrer, lire les logs, gérer un parc, réseau et sécurité. 39 paliers de huit commandes, neuf sur les logs.
 - Rien n'est verrouillé ; la progression déjà enregistrée est conservée (elle est rangée par commande).
 - **Reste** : relecture par un formateur ; commandes Cisco non essayées sur un équipement.
 
-- Hautes herbes : voir la tâche suivante.
-
 ### [~] Hautes herbes et rencontres surprises (`tache/hautes-herbes`, 25/12)
 - Seize zones d'herbe sur les quatre routes (`tools/build_tall_grass.py`), chemins laissés libres. Règles et gains : `CEINTURE-RPG.md`.
 - Six créatures déjà dessinées pour l'Expédition deviennent des adversaires en ligne, avec leur propre dessin dans l'arène.
 - Action `wild` de `/api/hunt` : le serveur vérifie la position, choisit la créature et paie. Moteur de combat et protocole WebSocket inchangés.
 - **Reste** : équilibrer la fréquence et les gains en jeu ; recette sur le VPS.
+
+### [~] Atelier de mémoire (`tache/atelier-memoire`, 25/12)
+- Dans le parcours TSSR, « De mémoire » cache la commande et ses options ; les noms d'exemple restent visibles. Voir `ATELIER-COMMANDES.md`.
+- Progression séparée de la copie, gardée dans le navigateur (`kk2.drill.recall.v1`).
+- **Reste** : recette avec un vrai débutant.

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import { DRILL_PATH, PATH_THEMES } from '../src/data/drillPath';
 import {
-  CLEAN_GOAL, currentLevel, learned, levelDone, nextPathCard, parseProgress, PATH_SYSTEMS, pathCards, recordClean, type PathProgress,
+  CLEAN_GOAL, currentLevel, hiddenChars, learned, levelDone, nextPathCard, parseProgress, PATH_SYSTEMS, pathCards, recallQuestion, recordClean, type PathProgress,
 } from '../src/shared/drillPath';
 
 it.each(PATH_SYSTEMS)('%s : premier palier court, sans option, puis difficulté croissante', (system) => {
@@ -69,5 +69,46 @@ it('relit la sauvegarde et ignore ce qui est abîmé', () => {
 it.skipIf(process.platform === 'win32')('les commandes Linux ont une syntaxe valide', () => {
   for (const [command] of DRILL_PATH.linux.flatMap((l) => l.cards)) {
     expect(spawnSync('bash', ['-n', '-c', command]).status, command).toBe(0); // -n : rien n'est exécuté
+  }
+});
+
+it('de mémoire : la commande et ses options sont cachées, les noms d’exemple restent', () => {
+  const masked = (system: 'linux' | 'windows' | 'cisco', command: string) => {
+    const hidden = hiddenChars({ system, name: '', command, definition: '', essential: true });
+    return [...command].map((c, i) => (hidden[i] ? '•' : c)).join('');
+  };
+  expect(masked('linux', 'sudo usermod -aG compta marie')).toBe('•••• ••••••• ••• compta marie');
+  expect(masked('linux', 'sudo grep "Failed password" /var/log/auth.log')).toBe('•••• •••• "Failed password" /var/log/auth.log');
+  expect(masked('linux', 'ls | wc -l')).toBe('•• | •• ••');
+  expect(masked('linux', 'cd ..')).toBe('•• ••');
+  expect(masked('linux', 'chmod 644 notes.txt')).toBe('••••• ••• notes.txt');
+  expect(masked('windows', 'taskkill /PID 1234')).toBe('•••••••• •••• 1234');
+  expect(masked('windows', "Get-WinEvent -FilterHashtable @{LogName='System';Id=41}")).toBe("•••••••••••• •••••••••••••••• @{LogName='System';Id=••}");
+  expect(masked('cisco', 'ip address 192.168.1.1 255.255.255.0')).toBe('•• ••••••• 192.168.1.1 255.255.255.0');
+  for (const system of PATH_SYSTEMS) for (const [i] of DRILL_PATH[system].entries()) for (const card of pathCards(system, i)) {
+    const hidden = hiddenChars(card);
+    expect(hidden, card.command).toHaveLength(card.command.length);
+    expect(hidden.some(Boolean), card.command).toBe(true);
+  }
+});
+
+it('de mémoire : tirage au hasard, sans répéter ni oublier une commande', () => {
+  let progress: PathProgress = {};
+  let last: string | undefined;
+  for (let i = 0; i < 8 * CLEAN_GOAL; i++) {
+    const card = nextPathCard('linux', 0, progress, last, () => 0.99)!;
+    expect(card.command).not.toBe(last);
+    last = card.command;
+    progress = recordClean(progress, 'linux', last);
+  }
+  expect(levelDone(progress, 'linux', 0)).toBe(true);
+});
+
+it('de mémoire : chaque énoncé se comprend seul et ne donne pas le numéro d’événement', () => {
+  for (const system of PATH_SYSTEMS) for (const [i] of DRILL_PATH[system].entries()) for (const card of pathCards(system, i)) {
+    expect(card.definition, card.command).not.toMatch(/^Même/);
+    const id = /Id=(\d+)}/.exec(card.command)?.[1];
+    if (id) expect(recallQuestion(card)).not.toContain(id);
+    else expect(recallQuestion(card)).toBe(card.definition);
   }
 });
